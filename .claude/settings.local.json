@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(node -e \"console.log\\(require\\('./node_modules/react-native-reanimated/package.json'\\).version\\)\")"
+    ]
+  }
+}
