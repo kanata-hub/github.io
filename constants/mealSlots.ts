@@ -7,9 +7,9 @@ export const MEAL_SLOT_LABELS: Record<MealSlot, string> = {
 };
 
 export const MEAL_SLOT_COLORS: Record<MealSlot, string> = {
-  breakfast: '#EF9F27',
-  lunch:     '#1D9E75',
-  dinner:    '#534AB7',
+  breakfast: '#ECD283',
+  lunch:     '#83D2EC',
+  dinner:    '#EC9E83',
 };
 
 export const MEAL_SLOTS: MealSlot[] = ['breakfast', 'lunch', 'dinner'];

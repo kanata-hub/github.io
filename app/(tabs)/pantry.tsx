@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getIngredients, updateIngredient } from '../../db/ingredients';
 import type { Ingredient } from '../../db/ingredients';
@@ -18,12 +18,19 @@ import { getAppSettings } from '../../db/settings';
 import type { AppSettings } from '../../db/settings';
 import type { Category } from '../../db/schema';
 import { CATEGORY_FILTERS, CATEGORY_FILTER_LABELS } from '../../constants/categories';
+import { CATEGORY_CHIP_BASE } from '../../constants/categoryStyles';
 import type { CategoryFilter } from '../../constants/categories';
 import IngredientRow from '../../components/IngredientRow';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
+import { useTheme } from '../../contexts/ThemeContext';
+import type { AppTheme } from '../../constants/themes';
+import { StatusBar } from 'expo-status-bar';
 
 export default function PantryScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [filter, setFilter] = useState<CategoryFilter>('all');
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -67,13 +74,12 @@ export default function PantryScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* ヘッダー */}
-      <View style={styles.header}>
+    <SafeAreaView style={styles.container} edges={[]}>
+      <StatusBar backgroundColor={theme.primary} style="light" />
+      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <Text style={styles.headerTitle}>パントリー</Text>
       </View>
 
-      {/* カテゴリフィルタ */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -93,9 +99,8 @@ export default function PantryScreen() {
         ))}
       </ScrollView>
 
-      {/* 食材リスト */}
       {loading ? (
-        <ActivityIndicator style={styles.loader} size="large" color="#1D9E75" />
+        <ActivityIndicator style={styles.loader} size="large" color={theme.primary} />
       ) : (
         <FlatList
           data={ingredients}
@@ -108,14 +113,17 @@ export default function PantryScreen() {
               warningDays2={settings?.expiry_warning_days_2 ?? 14}
               onPress={() => router.push(`/ingredient/${item.id}`)}
               onToggle={handleToggleUsedUp}
+              theme={theme}
             />
+          )}
+          ItemSeparatorComponent={() => (
+            <View style={styles.separator} />
           )}
           ListEmptyComponent={<EmptyState />}
           contentContainerStyle={ingredients.length === 0 ? styles.emptyContainer : styles.listContent}
         />
       )}
 
-      {/* FAB */}
       <Pressable
         style={styles.fab}
         onPress={() => router.push('/receipt-scan')}
@@ -127,17 +135,17 @@ export default function PantryScreen() {
   );
 }
 
-// --- スワイプ行 ---
-
 type SwipeRowProps = {
   ingredient: Ingredient;
   warningDays1: number;
   warningDays2: number;
   onPress: () => void;
   onToggle: (ingredient: Ingredient) => void;
+  theme: AppTheme;
 };
 
-function SwipeRow({ ingredient, warningDays1, warningDays2, onPress, onToggle }: SwipeRowProps) {
+function SwipeRow({ ingredient, warningDays1, warningDays2, onPress, onToggle, theme }: SwipeRowProps) {
+  const styles = createStyles(theme);
   const isUsedUp = ingredient.status === 'used_up';
   return (
     <Swipeable
@@ -162,117 +170,69 @@ function SwipeRow({ ingredient, warningDays1, warningDays2, onPress, onToggle }:
 
 function EmptyState() {
   return (
-    <View style={styles.empty}>
+    <View style={emptyStyles.container}>
       <Ionicons name="basket-outline" size={56} color="#C0C0C0" />
-      <Text style={styles.emptyTitle}>食材がありません</Text>
-      <Text style={styles.emptySubText}>右下の ＋ から食材を追加しましょう</Text>
+      <Text style={emptyStyles.title}>食材がありません</Text>
+      <Text style={emptyStyles.subText}>右下の ＋ から食材を追加しましょう</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const emptyStyles = StyleSheet.create({
   container: {
-    flex: 1,
-    backgroundColor: '#F7F7F7',
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E0E0E0',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#1A1A1A',
-  },
-  filterScroll: {
-    backgroundColor: '#fff',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E0E0E0',
-    maxHeight: 52,
-  },
-  filterContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 16,
-    backgroundColor: '#F0F0F0',
-  },
-  chipActive: {
-    backgroundColor: '#1D9E75',
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#555',
-  },
-  chipTextActive: {
-    color: '#fff',
-  },
-  loader: {
-    flex: 1,
-  },
-  list: {
-    flex: 1,
-  },
-  listContent: {
-    paddingBottom: 120,
-  },
-  emptyContainer: {
-    flex: 1,
-  },
-  empty: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingTop: 80,
   },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#999',
-  },
-  emptySubText: {
-    fontSize: 13,
-    color: '#BBB',
-  },
-  fab: {
-    position: 'absolute',
-    right: 20,
-    bottom: 28,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#1D9E75',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  swipeBtn: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: 84,
-  },
-  swipeBtnUsedUp: {
-    backgroundColor: '#1D9E75',
-  },
-  swipeBtnRelease: {
-    backgroundColor: '#6B7280',
-  },
-  swipeBtnText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 13,
-  },
+  title: { fontSize: 16, fontWeight: '600', color: '#999' },
+  subText: { fontSize: 13, color: '#BBB' },
 });
+
+function createStyles(theme: AppTheme) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: theme.background },
+    header: {
+      paddingHorizontal: 16,
+      paddingBottom: 16,
+      backgroundColor: theme.primary,
+    },
+    headerTitle: { fontSize: 20, fontWeight: '500', color: '#ffffff' },
+    filterScroll: CATEGORY_CHIP_BASE.filterScroll,
+    filterContent: CATEGORY_CHIP_BASE.filterContent,
+    chip: CATEGORY_CHIP_BASE.chip,
+    chipActive: { backgroundColor: theme.primary },
+    chipText: CATEGORY_CHIP_BASE.chipText,
+    chipTextActive: CATEGORY_CHIP_BASE.chipTextActive,
+    loader: { flex: 1 },
+    list: { flex: 1 },
+    listContent: { paddingBottom: 120 },
+    separator: { height: 0.5, backgroundColor: theme.primary, opacity: 0.3 },
+    emptyContainer: { flex: 1 },
+    fab: {
+      position: 'absolute',
+      right: 20,
+      bottom: 28,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: theme.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.2,
+      shadowRadius: 8,
+      elevation: 6,
+    },
+    swipeBtn: {
+      justifyContent: 'center',
+      alignItems: 'center',
+      width: 84,
+    },
+    swipeBtnUsedUp: { backgroundColor: theme.primary },
+    swipeBtnRelease: { backgroundColor: '#6B7280' },
+    swipeBtnText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  });
+}

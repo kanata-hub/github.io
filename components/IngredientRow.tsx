@@ -1,26 +1,43 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Ingredient } from '../db/ingredients';
-import { formatDate, getDaysSincePurchase } from '../utils/dateUtils';
+import { formatDate, getDaysSincePurchase, getDaysUntilExpiry } from '../utils/dateUtils';
 import { formatCost, formatUnitPrice } from '../utils/costCalculator';
 import { UNIT_LABELS } from '../utils/unitConverter';
+import { useTheme } from '../contexts/ThemeContext';
+import type { AppTheme } from '../constants/themes';
 
 type Badge = { label: string; color: string };
+
+function formatShortMonthDay(isoDate: string): string {
+  const [, m, d] = isoDate.split('-').map(Number);
+  return `${m}/${d}`;
+}
 
 function resolveBadge(
   ingredient: Ingredient,
   warningDays1: number,
   warningDays2: number,
+  theme: AppTheme,
 ): Badge | null {
   if (ingredient.status === 'used_up') {
     return { label: '使い切り', color: '#9CA3AF' };
   }
   if (ingredient.status === 'needs_review') {
-    return { label: '要確認', color: '#EF9F27' };
+    return { label: '要確認', color: theme.secondary };
+  }
+  if (ingredient.expiry_date) {
+    const daysUntil = getDaysUntilExpiry(ingredient.expiry_date);
+    const isUseBy = ingredient.expiry_type === 'use_by';
+    if (daysUntil <= 0) return { label: '期限切れ', color: isUseBy ? '#9B1C1C' : '#C53030' };
+    if (isUseBy && daysUntil <= 3) return { label: '期限注意', color: '#E53E3E' };
+    if (!isUseBy && daysUntil <= 2) return { label: '期限注意', color: '#E53E3E' };
+    if (daysUntil <= 6) return { label: '残量少', color: theme.secondary };
+    return null;
   }
   const days = getDaysSincePurchase(ingredient.purchased_at);
   if (days > warningDays2) return { label: '期限注意', color: '#E53E3E' };
-  if (days > warningDays1) return { label: '残量少',   color: '#EF9F27' };
+  if (days > warningDays1) return { label: '残量少', color: theme.secondary };
   return null;
 }
 
@@ -32,7 +49,8 @@ type Props = {
 };
 
 export default function IngredientRow({ ingredient, warningDays1, warningDays2, onPress }: Props) {
-  const badge = resolveBadge(ingredient, warningDays1, warningDays2);
+  const { theme } = useTheme();
+  const badge = resolveBadge(ingredient, warningDays1, warningDays2, theme);
   const unitLabel = UNIT_LABELS[ingredient.unit];
   const isUsedUp = ingredient.status === 'used_up';
 
@@ -53,7 +71,12 @@ export default function IngredientRow({ ingredient, warningDays1, warningDays2, 
         <Text style={[styles.detail, isUsedUp && styles.muted]}>
           {ingredient.total_amount}{unitLabel}　·　{formatCost(ingredient.total_price)}　·　{formatUnitPrice(ingredient.price_per_unit)}/{unitLabel}
         </Text>
-        <Text style={[styles.date, isUsedUp && styles.muted]}>購入日: {formatDate(ingredient.purchased_at)}</Text>
+        <Text style={[styles.date, isUsedUp && styles.muted]}>
+          購入日: {formatDate(ingredient.purchased_at)}
+          {ingredient.expiry_date
+            ? `　${ingredient.expiry_type === 'use_by' ? '消費' : '賞味'}: ${formatShortMonthDay(ingredient.expiry_date)}`
+            : ''}
+        </Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color="#C0C0C0" />
     </Pressable>

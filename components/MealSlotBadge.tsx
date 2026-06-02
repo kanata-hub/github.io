@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { MealSlot } from '../db/schema';
-import { MEAL_SLOT_LABELS, MEAL_SLOT_COLORS } from '../constants/mealSlots';
+import { MEAL_SLOT_LABELS } from '../constants/mealSlots';
+import { getContrastColor } from '../constants/themes';
+import { useTheme } from '../contexts/ThemeContext';
 
 type Props = {
   slot: MealSlot;
@@ -8,9 +10,18 @@ type Props = {
 };
 
 export default function MealSlotBadge({ slot, size = 'md' }: Props) {
+  const { theme } = useTheme();
+  const bgColor =
+    slot === 'breakfast'
+      ? theme.mealSlotBreakfast
+      : slot === 'lunch'
+        ? theme.mealSlotLunch
+        : theme.mealSlotDinner;
+  const textColor = getContrastColor(bgColor, theme.text);
+
   return (
-    <View style={[styles.badge, { backgroundColor: MEAL_SLOT_COLORS[slot] }, size === 'sm' && styles.sm]}>
-      <Text style={[styles.text, size === 'sm' && styles.textSm]}>
+    <View style={[styles.badge, { backgroundColor: bgColor }, size === 'sm' && styles.sm]}>
+      <Text style={[styles.text, size === 'sm' && styles.textSm, { color: textColor }]}>
         {MEAL_SLOT_LABELS[slot]}
       </Text>
     </View>
@@ -31,7 +42,6 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#fff',
   },
   textSm: {
     fontSize: 11,

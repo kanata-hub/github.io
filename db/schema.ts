@@ -3,6 +3,7 @@ import * as SQLite from 'expo-sqlite';
 export type Unit = 'g' | 'ml' | 'piece';
 export type Category = 'meat_fish' | 'vegetable' | 'seasoning' | 'other';
 export type IngredientStatus = 'active' | 'needs_review' | 'used_up';
+export type ExpiryType = 'best_before' | 'use_by';
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner';
 export type InputUnit =
   | 'g'
@@ -109,6 +110,24 @@ export async function initDatabase(): Promise<void> {
 
   await insertDefaultSettings(connection);
 
+  // マイグレーション: ingredients に expiry_date カラムを追加（既存DBとの互換性）
+  try {
+    await connection.execAsync(
+      'ALTER TABLE ingredients ADD COLUMN expiry_date TEXT;',
+    );
+  } catch {
+    // カラムが既に存在する場合は無視
+  }
+
+  // マイグレーション: recipes に exclude_from_stats カラムを追加（既存DBとの互換性）
+  try {
+    await connection.execAsync(
+      'ALTER TABLE recipes ADD COLUMN exclude_from_stats INTEGER NOT NULL DEFAULT 0;',
+    );
+  } catch {
+    // カラムが既に存在する場合は無視
+  }
+
   // マイグレーション: recipes に is_favorite カラムを追加（既存DBとの互換性）
   try {
     await connection.execAsync(
@@ -122,6 +141,51 @@ export async function initDatabase(): Promise<void> {
   try {
     await connection.execAsync(
       'ALTER TABLE recipes ADD COLUMN favorite_order INTEGER NOT NULL DEFAULT 0;',
+    );
+  } catch {
+    // カラムが既に存在する場合は無視
+  }
+
+  // マイグレーション: ingredients に expiry_type カラムを追加（既存DBとの互換性）
+  try {
+    await connection.execAsync(
+      "ALTER TABLE ingredients ADD COLUMN expiry_type TEXT NOT NULL DEFAULT 'best_before';",
+    );
+  } catch {
+    // カラムが既に存在する場合は無視
+  }
+
+  // マイグレーション: recipes に is_eating_out カラムを追加
+  try {
+    await connection.execAsync(
+      'ALTER TABLE recipes ADD COLUMN is_eating_out INTEGER NOT NULL DEFAULT 0;',
+    );
+  } catch {
+    // カラムが既に存在する場合は無視
+  }
+
+  // マイグレーション: recipes に eating_out_price カラムを追加
+  try {
+    await connection.execAsync(
+      'ALTER TABLE recipes ADD COLUMN eating_out_price REAL;',
+    );
+  } catch {
+    // カラムが既に存在する場合は無視
+  }
+
+  // マイグレーション: recipes に eating_out_name（店名）カラムを追加
+  try {
+    await connection.execAsync(
+      'ALTER TABLE recipes ADD COLUMN eating_out_name TEXT;',
+    );
+  } catch {
+    // カラムが既に存在する場合は無視
+  }
+
+  // マイグレーション: recipes に comparison_price（外食想定単価）カラムを追加
+  try {
+    await connection.execAsync(
+      'ALTER TABLE recipes ADD COLUMN comparison_price REAL;',
     );
   } catch {
     // カラムが既に存在する場合は無視
@@ -144,6 +208,10 @@ async function insertDefaultSettings(database: SQLite.SQLiteDatabase): Promise<v
     unit_little_g: '0.5',           // 少々 = 0.5 g
     unit_pinch_g: '1',              // ひとつまみ = 1 g
     dining_out_price_per_person: '800', // 外食の平均単価（円/人）
+    notification_enabled: 'true',      // 週次通知のON/OFF
+    notification_weekday: '1',         // 通知曜日（1=日曜）
+    notification_hour: '20',           // 通知時刻（時）
+    notification_minute: '0',          // 通知時刻（分）
   };
 
   for (const [key, value] of Object.entries(defaults)) {

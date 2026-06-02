@@ -31,7 +31,7 @@ export async function getSetting(key: string): Promise<string | null> {
 export async function setSetting(key: string, value: string): Promise<void> {
   const db = getDatabase();
   await db.runAsync(
-    'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
     [key, value],
   );
 }
@@ -64,6 +64,32 @@ export async function getAppSettings(): Promise<AppSettings> {
 }
 
 // 設定画面から一括更新する
+export type NotificationSettings = {
+  notification_enabled: boolean;
+  notification_weekday: number;
+  notification_hour: number;
+  notification_minute: number;
+};
+
+export async function getNotificationSettings(): Promise<NotificationSettings> {
+  const raw = await getAllSettings();
+  return {
+    notification_enabled: (raw['notification_enabled'] ?? 'true') === 'true',
+    notification_weekday: parseInt(raw['notification_weekday'] ?? '1'),
+    notification_hour:    parseInt(raw['notification_hour']    ?? '20'),
+    notification_minute:  parseInt(raw['notification_minute']  ?? '0'),
+  };
+}
+
+export async function setNotificationSettings(s: Partial<NotificationSettings>): Promise<void> {
+  const ops: Promise<void>[] = [];
+  if (s.notification_enabled !== undefined) ops.push(setSetting('notification_enabled', String(s.notification_enabled)));
+  if (s.notification_weekday !== undefined) ops.push(setSetting('notification_weekday', String(s.notification_weekday)));
+  if (s.notification_hour    !== undefined) ops.push(setSetting('notification_hour',    String(s.notification_hour)));
+  if (s.notification_minute  !== undefined) ops.push(setSetting('notification_minute',  String(s.notification_minute)));
+  await Promise.all(ops);
+}
+
 export async function setAppSettings(settings: Partial<AppSettings>): Promise<void> {
   const ops: Promise<void>[] = [];
 

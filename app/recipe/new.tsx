@@ -9,12 +9,14 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { createRecipe, recalculateRecipeCost } from '../../db/recipes';
@@ -24,8 +26,9 @@ import type { Ingredient } from '../../db/ingredients';
 import { getAppSettings } from '../../db/settings';
 import type { AppSettings } from '../../db/settings';
 import type { MealSlot, InputUnit, Category } from '../../db/schema';
-import { MEAL_SLOTS, MEAL_SLOT_LABELS, MEAL_SLOT_COLORS } from '../../constants/mealSlots';
+import { MEAL_SLOTS, MEAL_SLOT_LABELS } from '../../constants/mealSlots';
 import { CATEGORY_FILTERS, CATEGORY_FILTER_LABELS } from '../../constants/categories';
+import { CATEGORY_CHIP_BASE } from '../../constants/categoryStyles';
 import type { CategoryFilter } from '../../constants/categories';
 import { COMPATIBLE_INPUT_UNITS, UNIT_LABELS, FIXED_AMOUNT_UNITS } from '../../utils/unitConverter';
 import { calculateItemCost, formatCost, summarizeCosts } from '../../utils/costCalculator';
@@ -35,9 +38,12 @@ import { createRecipePhoto } from '../../db/recipePhotos';
 import AmountInput from '../../components/AmountInput';
 import PhotoGallery from '../../components/PhotoGallery';
 import * as ImagePicker from 'expo-image-picker';
+import { useTheme } from '../../contexts/ThemeContext';
+import { getContrastColor } from '../../constants/themes';
+import type { AppTheme } from '../../constants/themes';
+import { canShowAd, markAdShown, showInterstitialAd } from '../../utils/adManager';
 
 const SERVINGS_OPTIONS = [1, 2, 4] as const;
-type Servings = (typeof SERVINGS_OPTIONS)[number];
 
 type SelectedItem = {
   ingredient: Ingredient;
@@ -49,14 +55,31 @@ type SelectedItem = {
 
 export default function NewRecipeScreen() {
   const router = useRouter();
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  const insets = useSafeAreaInsets();
+  const slotColors: Record<MealSlot, string> = {
+    breakfast: theme.mealSlotBreakfast,
+    lunch: theme.mealSlotLunch,
+    dinner: theme.mealSlotDinner,
+  };
   const [step, setStep] = useState<1 | 2>(1);
 
   // ステップ1
   const [name, setName] = useState('');
   const [mealDate, setMealDate] = useState(new Date());
-  const [mealSlots, setMealSlots] = useState<MealSlot[]>(['dinner']);
-  const [servings, setServings] = useState<Servings>(1);
+  const [mealSlots, setMealSlots] = useState<MealSlot[]>([]);
+  const [servings, setServings] = useState(1);
+  const [customServings, setCustomServings] = useState('');
+  const [customError, setCustomError] = useState(false);
+  const [includeInStats, setIncludeInStats] = useState(true);
   const [showDatePicker, setShowDatePicker] = useState(false);
+
+  // 外食モード
+  const [isEatingOut, setIsEatingOut] = useState(false);
+  const [eatingOutPrice, setEatingOutPrice] = useState('');
+  const [eatingOutName, setEatingOutName] = useState('');
+  const [comparisonPrice, setComparisonPrice] = useState('');
 
   // ステップ2
   const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([]);
@@ -90,16 +113,75 @@ export default function NewRecipeScreen() {
     if (date) setMealDate(date);
   }
 
-  function handleNext() {
+  function validateStep1(): boolean {
     if (!name.trim()) {
       Alert.alert('入力エラー', '料理名を入力してください');
-      return;
+      return false;
     }
     if (mealSlots.length === 0) {
       Alert.alert('入力エラー', '食事区分を1つ以上選択してください');
+      return false;
+    }
+    if (customServings !== '') {
+      const n = Number(customServings);
+      if (!Number.isInteger(n) || n < 1 || String(n) !== customServings) {
+        setCustomError(true);
+        Alert.alert('入力エラー', '人前数に1以上の整数を入力してください');
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function handleNext() {
+    if (!validateStep1()) return;
+    setStep(2);
+  }
+
+  async function handleSaveEatingOut() {
+    if (!validateStep1()) return;
+    const parsed = parseFloat(eatingOutPrice);
+    const validPrice = eatingOutPrice.trim() && !isNaN(parsed) && parsed > 0 ? parsed : null;
+    try {
+      setSaving(true);
+      const recipe = await createRecipe({
+        name: name.trim(),
+        meal_date: toLocalDateISO(mealDate),
+        meal_slot: mealSlots,
+        servings,
+        total_cost: validPrice ?? 0,
+        cost_per_serving: validPrice != null && servings > 0 ? validPrice / servings : 0,
+        exclude_from_stats: true,
+        is_eating_out: true,
+        eating_out_price: validPrice,
+        eating_out_name: eatingOutName.trim() || null,
+      });
+      for (const uri of pendingPhotos) {
+        try {
+          const savedUri = await savePhotoToDocuments(uri);
+          await createRecipePhoto({ recipe_id: recipe.id, image_uri: savedUri });
+        } catch {
+          // スキップ
+        }
+      }
+    } catch {
+      Alert.alert('エラー', '保存に失敗しました');
+      setSaving(false);
       return;
     }
-    setStep(2);
+    setSaving(false);
+
+    // 広告表示（保存処理とは独立、エラーは無視）
+    try {
+      const canShow = await canShowAd();
+      if (canShow) {
+        await markAdShown();
+        await showInterstitialAd();
+      }
+      router.back();
+    } catch {
+      router.back();
+    }
   }
 
   function handleBack() {
@@ -107,16 +189,21 @@ export default function NewRecipeScreen() {
   }
 
   async function handleSave() {
-    const doSave = async () => {
+    const doSave = async (): Promise<boolean> => {
       try {
         setSaving(true);
 
         // ステップ1: 料理を登録
+        const parsedComparison = parseFloat(comparisonPrice);
         const recipe = await createRecipe({
           name: name.trim(),
           meal_date: toLocalDateISO(mealDate),
           meal_slot: mealSlots,
           servings,
+          exclude_from_stats: !includeInStats,
+          comparison_price: comparisonPrice.trim() && !isNaN(parsedComparison) && parsedComparison > 0
+            ? parsedComparison
+            : null,
         });
 
         // ステップ2: 使用食材を登録
@@ -148,25 +235,44 @@ export default function NewRecipeScreen() {
           try {
             const savedUri = await savePhotoToDocuments(uri);
             await createRecipePhoto({ recipe_id: recipe.id, image_uri: savedUri });
-          } catch (photoError) {
-            console.error('[doSave] 写真の保存に失敗（スキップ）:', String(photoError));
+          } catch {
+            // スキップ
           }
         }
 
-        router.back();
-      } catch (error) {
-        console.error('[doSave] 料理の保存に失敗:', String(error));
-        console.error('[doSave] detail:', JSON.stringify(error, Object.getOwnPropertyNames(error as object)));
+        return true;
+      } catch {
         Alert.alert('エラー', '料理の保存に失敗しました');
+        return false;
       } finally {
         setSaving(false);
+      }
+    };
+
+    // 広告表示（保存処理とは独立、エラーは無視）
+    const navigateWithAd = async () => {
+      try {
+        const canShow = await canShowAd();
+        if (canShow) {
+          await markAdShown();
+          await showInterstitialAd();
+        }
+        router.back();
+      } catch {
+        router.back();
       }
     };
 
     if (selectedItems.length === 0) {
       Alert.alert('確認', '使用食材が0件です。このまま記録しますか？', [
         { text: 'キャンセル', style: 'cancel' },
-        { text: '記録する', onPress: doSave },
+        {
+          text: '記録する',
+          onPress: async () => {
+            const saved = await doSave();
+            if (saved) await navigateWithAd();
+          },
+        },
       ]);
       return;
     }
@@ -182,7 +288,8 @@ export default function NewRecipeScreen() {
       return;
     }
 
-    await doSave();
+    const saved = await doSave();
+    if (saved) await navigateWithAd();
   }
 
   function handleNavigateToPantry() {
@@ -277,16 +384,19 @@ export default function NewRecipeScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
+      <StatusBar backgroundColor={theme.primary} style="light" />
       {/* ヘッダー */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         {step === 1 ? (
           <Pressable onPress={() => router.back()} hitSlop={8}>
             <Text style={styles.headerCancel}>キャンセル</Text>
           </Pressable>
         ) : (
-          <Pressable onPress={handleBack} hitSlop={8}>
-            <Ionicons name="chevron-back" size={24} color="#1D9E75" />
-          </Pressable>
+          <View style={{ width: 60 }}>
+            <Pressable onPress={handleBack} hitSlop={8}>
+              <Ionicons name="chevron-back" size={24} color="#ffffff" />
+            </Pressable>
+          </View>
         )}
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>料理を記録</Text>
@@ -306,13 +416,33 @@ export default function NewRecipeScreen() {
             contentContainerStyle={styles.formContent}
             keyboardShouldPersistTaps="handled"
           >
+            {/* 自炊 / 外食 切り替え */}
+            <View style={styles.typeToggle}>
+              <Pressable
+                style={[styles.typeBtn, !isEatingOut && styles.typeBtnActive]}
+                onPress={() => setIsEatingOut(false)}
+              >
+                <Text style={[styles.typeBtnText, !isEatingOut && styles.typeBtnTextActive]}>
+                  🍳　自炊
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.typeBtn, isEatingOut && styles.typeBtnEatingOut]}
+                onPress={() => setIsEatingOut(true)}
+              >
+                <Text style={[styles.typeBtnText, isEatingOut && styles.typeBtnTextActive]}>
+                  🍽　外食
+                </Text>
+              </Pressable>
+            </View>
+
             {/* 料理名 */}
-            <Field label="料理名">
+            <Field label={isEatingOut ? '食事の名前' : '料理名'}>
               <TextInput
                 style={styles.input}
                 value={name}
                 onChangeText={setName}
-                placeholder="例：鶏の唐揚げ"
+                placeholder={isEatingOut ? '例：ランチ' : '例：鶏の唐揚げ'}
                 placeholderTextColor="#C0C0C0"
                 returnKeyType="done"
               />
@@ -345,7 +475,7 @@ export default function NewRecipeScreen() {
                     key={slot}
                     style={[
                       styles.mealSlotBtn,
-                      mealSlots.includes(slot) && { backgroundColor: MEAL_SLOT_COLORS[slot], borderColor: MEAL_SLOT_COLORS[slot] },
+                      mealSlots.includes(slot) && { backgroundColor: slotColors[slot], borderColor: slotColors[slot] },
                     ]}
                     onPress={() =>
                       setMealSlots((prev) =>
@@ -356,7 +486,10 @@ export default function NewRecipeScreen() {
                     <Text
                       style={[
                         styles.mealSlotText,
-                        mealSlots.includes(slot) && styles.mealSlotTextActive,
+                        mealSlots.includes(slot) && [
+                          styles.mealSlotTextActive,
+                          { color: getContrastColor(slotColors[slot], theme.text) },
+                        ],
                       ]}
                     >
                       {MEAL_SLOT_LABELS[slot]}
@@ -372,16 +505,100 @@ export default function NewRecipeScreen() {
                 {SERVINGS_OPTIONS.map((n) => (
                   <Pressable
                     key={n}
-                    style={[styles.servingsBtn, servings === n && styles.servingsBtnActive]}
-                    onPress={() => setServings(n)}
+                    style={[styles.servingsBtn, servings === n && customServings === '' && styles.servingsBtnActive]}
+                    onPress={() => { setServings(n); setCustomServings(''); setCustomError(false); }}
                   >
-                    <Text style={[styles.servingsText, servings === n && styles.servingsTextActive]}>
+                    <Text style={[styles.servingsText, servings === n && customServings === '' && styles.servingsTextActive]}>
                       {n}人前
                     </Text>
                   </Pressable>
                 ))}
+                <TextInput
+                  style={[styles.customServingsInput, customError && styles.customServingsInputError]}
+                  value={customServings}
+                  onChangeText={(text) => {
+                    setCustomServings(text);
+                    if (text === '') { setCustomError(false); return; }
+                    const n = Number(text);
+                    if (Number.isInteger(n) && n >= 1 && String(n) === text) {
+                      setServings(n); setCustomError(false);
+                    } else {
+                      setCustomError(true);
+                    }
+                  }}
+                  placeholder="他"
+                  keyboardType="number-pad"
+                  placeholderTextColor="#C0C0C0"
+                  maxLength={3}
+                />
+                <Text style={styles.customServingsUnit}>人前</Text>
               </View>
+              {customError && (
+                <Text style={styles.customServingsError}>1以上の整数を入力してください</Text>
+              )}
             </Field>
+
+            {/* 外食した場合の価格（自炊時のみ） */}
+            {!isEatingOut && (
+              <Field label="外食した場合の価格（任意）">
+                <View style={styles.priceInputRow}>
+                  <TextInput
+                    style={[styles.input, styles.priceInput]}
+                    value={comparisonPrice}
+                    onChangeText={setComparisonPrice}
+                    placeholder={String(appSettings?.dining_out_price_per_person ?? 800)}
+                    keyboardType="number-pad"
+                    placeholderTextColor="#C0C0C0"
+                  />
+                  <Text style={styles.priceUnit}>円/人前</Text>
+                </View>
+                <Text style={styles.priceHint}>
+                  ※ 未入力の場合は設定の外食単価（{formatCost(appSettings?.dining_out_price_per_person ?? 800)}）を使用
+                </Text>
+              </Field>
+            )}
+
+            {/* 外食フィールド */}
+            {isEatingOut && (
+              <>
+                <Field label="支払い金額（任意）">
+                  <TextInput
+                    style={styles.input}
+                    value={eatingOutPrice}
+                    onChangeText={setEatingOutPrice}
+                    placeholder="例：1200"
+                    keyboardType="number-pad"
+                    placeholderTextColor="#C0C0C0"
+                  />
+                </Field>
+                <Field label="お店の名前（任意）">
+                  <TextInput
+                    style={styles.input}
+                    value={eatingOutName}
+                    onChangeText={setEatingOutName}
+                    placeholder="例：吉野家"
+                    placeholderTextColor="#C0C0C0"
+                    returnKeyType="done"
+                  />
+                </Field>
+              </>
+            )}
+
+            {/* 自炊額の集計に含める（外食時は非表示） */}
+            {!isEatingOut && (
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleLabelBlock}>
+                  <Text style={styles.toggleLabelText}>自炊額の集計に含める</Text>
+                  <Text style={styles.toggleSubText}>OFFにするとホーム画面の今週の自炊額に含まれません</Text>
+                </View>
+                <Switch
+                  value={includeInStats}
+                  onValueChange={setIncludeInStats}
+                  trackColor={{ false: '#E0E0E0', true: theme.primary }}
+                  thumbColor="#fff"
+                />
+              </View>
+            )}
 
             {/* 写真（任意） */}
             <Field label="写真（任意）">
@@ -396,10 +613,22 @@ export default function NewRecipeScreen() {
           </ScrollView>
 
           <View style={styles.footer}>
-            <Pressable style={styles.primaryButton} onPress={handleNext}>
-              <Text style={styles.primaryButtonText}>次へ　食材を入力</Text>
-              <Ionicons name="chevron-forward" size={18} color="#fff" />
-            </Pressable>
+            {isEatingOut ? (
+              <Pressable
+                style={[styles.primaryButton, saving && styles.primaryButtonDisabled]}
+                onPress={handleSaveEatingOut}
+                disabled={saving}
+              >
+                <Text style={styles.primaryButtonText}>
+                  {saving ? '保存中...' : '記録する'}
+                </Text>
+              </Pressable>
+            ) : (
+              <Pressable style={styles.primaryButton} onPress={handleNext}>
+                <Text style={styles.primaryButtonText}>次へ　食材を入力</Text>
+                <Ionicons name="chevron-forward" size={18} color="#fff" />
+              </Pressable>
+            )}
           </View>
         </KeyboardAvoidingView>
       ) : (
@@ -434,7 +663,7 @@ export default function NewRecipeScreen() {
 
           {/* 食材追加ボタン */}
           <Pressable style={styles.addIngredientBtn} onPress={() => setPickerVisible(true)}>
-            <Ionicons name="add" size={20} color="#1D9E75" />
+            <Ionicons name="add" size={20} color={theme.primary} />
             <Text style={styles.addIngredientText}>食材を追加</Text>
           </Pressable>
 
@@ -487,6 +716,8 @@ type IngredientCardProps = {
 };
 
 function IngredientCard({ item, onRemove, onUpdate }: IngredientCardProps) {
+  const { theme } = useTheme();
+  const cardStyles = createCardStyles(theme);
   return (
     <View style={cardStyles.container}>
       <View style={cardStyles.header}>
@@ -509,46 +740,12 @@ function IngredientCard({ item, onRemove, onUpdate }: IngredientCardProps) {
         onInputUnitChange={(u) => onUpdate(item.amount, u)}
         ingredientUnit={item.ingredient.unit}
         ingredientCategory={item.ingredient.category}
+        totalAmount={item.ingredient.total_amount}
+        onQuickFill={(amt, u) => onUpdate(amt, u)}
       />
     </View>
   );
 }
-
-const cardStyles = StyleSheet.create({
-  container: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 14,
-    gap: 10,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  name: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    flex: 1,
-  },
-  rightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  cost: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1D9E75',
-  },
-});
 
 // --- 食材ピッカーモーダル ---
 
@@ -562,6 +759,8 @@ type PickerModalProps = {
 };
 
 function IngredientPickerModal({ visible, selectedIds, onClose, onSelect, reloadKey, onNavigateToPantry }: PickerModalProps) {
+  const { theme } = useTheme();
+  const pickerStyles = createPickerStyles(theme);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [filter, setFilter] = useState<CategoryFilter>('all');
   const [loading, setLoading] = useState(false);
@@ -619,7 +818,7 @@ function IngredientPickerModal({ visible, selectedIds, onClose, onSelect, reload
 
         {/* 食材リスト */}
         {loading ? (
-          <ActivityIndicator style={{ flex: 1 }} size="large" color="#1D9E75" />
+          <ActivityIndicator style={{ flex: 1 }} size="large" color={theme.primary} />
         ) : (
           <FlatList
             data={ingredients}
@@ -638,7 +837,7 @@ function IngredientPickerModal({ visible, selectedIds, onClose, onSelect, reload
                     </Text>
                   </View>
                   {already && (
-                    <Ionicons name="checkmark-circle" size={22} color="#1D9E75" />
+                    <Ionicons name="checkmark-circle" size={22} color={theme.primary} />
                   )}
                 </Pressable>
               );
@@ -664,10 +863,15 @@ function IngredientPickerModal({ visible, selectedIds, onClose, onSelect, reload
 
 // --- 共通サブコンポーネント ---
 
+const fieldStyles = StyleSheet.create({
+  field: { gap: 8 },
+  fieldLabel: { fontSize: 13, fontWeight: '600', color: '#555' },
+});
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+    <View style={fieldStyles.field}>
+      <Text style={fieldStyles.fieldLabel}>{label}</Text>
       {children}
     </View>
   );
@@ -675,297 +879,381 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 // --- スタイル ---
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F7F7F7',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E0E0E0',
-  },
-  headerCancel: {
-    fontSize: 15,
-    color: '#1D9E75',
-    width: 60,
-  },
-  headerCenter: {
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1A1A1A',
-  },
-  headerStep: {
-    fontSize: 12,
-    color: '#888',
-    marginTop: 2,
-  },
-  form: { flex: 1 },
-  formContent: {
-    padding: 16,
-    gap: 20,
-  },
-  field: { gap: 8 },
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#555',
-  },
-  input: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: '#1A1A1A',
-  },
-  dateRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  dateText: {
-    fontSize: 15,
-    color: '#1A1A1A',
-  },
-  segmentRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  mealSlotBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    backgroundColor: '#fff',
-    alignItems: 'center',
-  },
-  mealSlotText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#555',
-  },
-  mealSlotTextActive: {
-    color: '#fff',
-    fontWeight: '700',
-  },
-  servingsBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    backgroundColor: '#fff',
-    alignItems: 'center',
-  },
-  servingsBtnActive: {
-    backgroundColor: '#1D9E75',
-    borderColor: '#1D9E75',
-  },
-  servingsText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#555',
-  },
-  servingsTextActive: {
-    color: '#fff',
-    fontWeight: '700',
-  },
-  ingredientList: {
-    padding: 16,
-    paddingBottom: 8,
-  },
-  emptyIngredient: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 48,
-    gap: 10,
-  },
-  emptyIngredientText: {
-    fontSize: 14,
-    color: '#AAA',
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  addIngredientBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginHorizontal: 16,
-    marginBottom: 8,
-    paddingVertical: 12,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: '#1D9E75',
-    borderStyle: 'dashed',
-  },
-  addIngredientText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1D9E75',
-  },
-  footer: {
-    padding: 16,
-    backgroundColor: '#fff',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E0E0E0',
-    gap: 12,
-  },
-  costSummary: {
-    gap: 4,
-  },
-  costRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  costLabel: {
-    fontSize: 13,
-    color: '#888',
-  },
-  costValue: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1A1A1A',
-  },
-  costPerServing: {
-    fontSize: 18,
-    color: '#1D9E75',
-  },
-  primaryButton: {
-    flexDirection: 'row',
-    backgroundColor: '#1D9E75',
-    borderRadius: 12,
-    paddingVertical: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  primaryButtonDisabled: {
-    opacity: 0.5,
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#fff',
-  },
-});
+function createStyles(theme: AppTheme) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      paddingBottom: 16,
+      backgroundColor: theme.primary,
+    },
+    headerCancel: {
+      fontSize: 15,
+      color: '#ffffff',
+      width: 60,
+    },
+    headerCenter: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    headerTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: '#ffffff',
+    },
+    headerStep: {
+      fontSize: 12,
+      color: 'rgba(255,255,255,0.7)',
+      marginTop: 2,
+    },
+    form: { flex: 1 },
+    formContent: {
+      padding: 16,
+      gap: 20,
+    },
+    input: {
+      backgroundColor: '#fff',
+      borderWidth: 1,
+      borderColor: '#E0E0E0',
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 15,
+      color: '#1A1A1A',
+    },
+    dateRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      backgroundColor: '#fff',
+      borderWidth: 1,
+      borderColor: '#E0E0E0',
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    dateText: {
+      fontSize: 15,
+      color: '#1A1A1A',
+    },
+    segmentRow: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    mealSlotBtn: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: '#E0E0E0',
+      backgroundColor: '#fff',
+      alignItems: 'center',
+    },
+    mealSlotText: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: '#555',
+    },
+    mealSlotTextActive: {
+      color: '#fff',
+      fontWeight: '700',
+    },
+    servingsBtn: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: '#E0E0E0',
+      backgroundColor: '#fff',
+      alignItems: 'center',
+    },
+    servingsBtnActive: {
+      backgroundColor: theme.primary,
+      borderColor: theme.primary,
+    },
+    servingsText: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: '#555',
+    },
+    servingsTextActive: {
+      color: '#fff',
+      fontWeight: '700',
+    },
+    toggleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#fff',
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      gap: 12,
+    },
+    toggleLabelBlock: { flex: 1, gap: 3 },
+    toggleLabelText: { fontSize: 15, color: '#1A1A1A', fontWeight: '500' },
+    toggleSubText: { fontSize: 12, color: '#888' },
+    customServingsInput: {
+      width: 60,
+      backgroundColor: '#fff',
+      borderWidth: 1,
+      borderColor: '#E0E0E0',
+      borderRadius: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 10,
+      fontSize: 14,
+      color: '#1A1A1A',
+      textAlign: 'center',
+    },
+    customServingsInputError: { borderColor: '#E53E3E' },
+    customServingsUnit: { fontSize: 14, color: '#555' },
+    customServingsError: { fontSize: 12, color: '#E53E3E', marginTop: 4 },
+    ingredientList: {
+      padding: 16,
+      paddingBottom: 8,
+    },
+    emptyIngredient: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 48,
+      gap: 10,
+    },
+    emptyIngredientText: {
+      fontSize: 14,
+      color: '#AAA',
+      textAlign: 'center',
+      lineHeight: 22,
+    },
+    addIngredientBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      marginHorizontal: 16,
+      marginBottom: 8,
+      paddingVertical: 12,
+      borderRadius: 10,
+      borderWidth: 1.5,
+      borderColor: theme.primary,
+      borderStyle: 'dashed',
+    },
+    addIngredientText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.primary,
+    },
+    footer: {
+      padding: 16,
+      backgroundColor: '#fff',
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: '#E0E0E0',
+      gap: 12,
+    },
+    costSummary: {
+      gap: 4,
+    },
+    costRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    costLabel: {
+      fontSize: 13,
+      color: '#888',
+    },
+    costValue: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: '#1A1A1A',
+    },
+    costPerServing: {
+      fontSize: 18,
+      color: theme.primary,
+    },
+    primaryButton: {
+      flexDirection: 'row',
+      backgroundColor: theme.primary,
+      borderRadius: 12,
+      paddingVertical: 15,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+    },
+    primaryButtonDisabled: {
+      opacity: 0.5,
+    },
+    primaryButtonText: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: '#fff',
+    },
+    priceInputRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    priceInput: {
+      flex: 1,
+    },
+    priceUnit: {
+      fontSize: 14,
+      color: '#555',
+    },
+    priceHint: {
+      fontSize: 12,
+      color: '#888',
+      marginTop: 4,
+    },
+    typeToggle: {
+      flexDirection: 'row',
+      borderRadius: 10,
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: '#E0E0E0',
+    },
+    typeBtn: {
+      flex: 1,
+      paddingVertical: 12,
+      alignItems: 'center',
+      backgroundColor: '#fff',
+    },
+    typeBtnActive: {
+      backgroundColor: theme.primary,
+    },
+    typeBtnEatingOut: {
+      backgroundColor: '#888',
+    },
+    typeBtnText: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: '#888',
+    },
+    typeBtnTextActive: {
+      color: '#fff',
+    },
+  });
+}
 
-const pickerStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F7F7F7',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: '#fff',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E0E0E0',
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#1A1A1A',
-  },
-  filterScroll: {
-    backgroundColor: '#fff',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E0E0E0',
-    maxHeight: 52,
-  },
-  filterContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 16,
-    backgroundColor: '#F0F0F0',
-  },
-  chipActive: {
-    backgroundColor: '#1D9E75',
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#555',
-  },
-  chipTextActive: {
-    color: '#fff',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E0E0E0',
-  },
-  rowAlready: {
-    opacity: 0.5,
-  },
-  rowBody: {
-    flex: 1,
-    gap: 3,
-  },
-  rowName: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#1A1A1A',
-  },
-  rowDetail: {
-    fontSize: 13,
-    color: '#888',
-  },
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 80,
-    gap: 12,
-  },
-  emptyText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#999',
-  },
-  addToPantryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    margin: 16,
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: '#1D9E75',
-  },
-  addToPantryBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#fff',
-  },
-});
+function createCardStyles(theme: AppTheme) {
+  return StyleSheet.create({
+    container: {
+      backgroundColor: '#fff',
+      borderRadius: 12,
+      padding: 14,
+      gap: 10,
+      marginBottom: 10,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.06,
+      shadowRadius: 4,
+      elevation: 2,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    name: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: '#1A1A1A',
+      flex: 1,
+    },
+    rightRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    cost: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.primary,
+    },
+  });
+}
+
+function createPickerStyles(theme: AppTheme) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      backgroundColor: '#fff',
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: '#E0E0E0',
+    },
+    headerTitle: {
+      fontSize: 17,
+      fontWeight: '700',
+      color: '#1A1A1A',
+    },
+    filterScroll: CATEGORY_CHIP_BASE.filterScroll,
+    filterContent: CATEGORY_CHIP_BASE.filterContent,
+    chip: CATEGORY_CHIP_BASE.chip,
+    chipActive: { backgroundColor: theme.primary },
+    chipText: CATEGORY_CHIP_BASE.chipText,
+    chipTextActive: CATEGORY_CHIP_BASE.chipTextActive,
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#fff',
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: '#E0E0E0',
+    },
+    rowAlready: {
+      opacity: 0.5,
+    },
+    rowBody: {
+      flex: 1,
+      gap: 3,
+    },
+    rowName: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: '#1A1A1A',
+    },
+    rowDetail: {
+      fontSize: 13,
+      color: '#888',
+    },
+    empty: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingTop: 80,
+      gap: 12,
+    },
+    emptyText: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: '#999',
+    },
+    addToPantryBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      margin: 16,
+      paddingVertical: 14,
+      borderRadius: 12,
+      backgroundColor: theme.primary,
+    },
+    addToPantryBtnText: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: '#fff',
+    },
+  });
+}

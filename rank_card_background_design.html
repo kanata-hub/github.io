@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>称号カード背景デザイン</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, sans-serif; background: #f0f0f0; padding: 20px; }
+h1 { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 6px; text-align: center; }
+.subtitle { font-size: 11px; color: #888; text-align: center; margin-bottom: 20px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 760px; margin: 0 auto; }
+.theme-block { }
+.theme-label { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 10px; padding-left: 4px; }
+.cards-row { display: flex; flex-direction: column; gap: 10px; }
+.card { position: relative; border-radius: 16px; overflow: hidden; height: 130px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+.card-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.card-content { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.card-period { font-size: 11px; opacity: 0.85; }
+.card-rank { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 10px; background: rgba(255,255,255,0.25); }
+.card-amount { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+.card-label { font-size: 10px; opacity: 0.75; margin-top: -2px; }
+.card-bottom { font-size: 10px; opacity: 0.8; }
+.level-badge { font-size: 9px; font-weight: 600; color: #fff; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 8px; display: inline-block; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<h1>称号カード背景デザイン — イメージ図</h1>
+<p class="subtitle">右下から上部に向かってイラストが広がる / レベルが上がるほど画面全体に広がる</p>
+
+<div class="grid">
+
+  <!-- ビタミン -->
+  <div class="theme-block">
+    <div class="theme-label">🌷 ビタミン — チューリップが広がる</div>
+    <div class="cards-row">
+
+      <!-- Lv0 -->
+      <div class="card" style="background: linear-gradient(135deg, #fff0f2, #ffe8ec);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <line x1="300" y1="130" x2="300" y2="105" stroke="#F0566D" stroke-width="2" opacity="0.3"/>
+          <ellipse cx="300" cy="100" rx="6" ry="8" fill="#F0566D" opacity="0.2"/>
+        </svg>
+        <div class="card-content" style="color: #a01030;">
+          <div class="card-top">
+            <span class="card-period">5/11 〜 5/17</span>
+            <span class="card-rank">🌱 キッチン見習い</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥0</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom">¥0 · 0食 · ¥0/食</div>
+        </div>
+      </div>
+
+      <!-- Lv3 -->
+      <div class="card" style="background: linear-gradient(135deg, #ffd8de, #ffb0bc);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <!-- 茎 -->
+          <line x1="290" y1="130" x2="290" y2="60" stroke="#80b840" stroke-width="2.5" opacity="0.5"/>
+          <line x1="290" y1="95" x2="268" y2="78" stroke="#80b840" stroke-width="1.5" opacity="0.4"/>
+          <line x1="270" y1="130" x2="270" y2="75" stroke="#80b840" stroke-width="2" opacity="0.4"/>
+          <!-- 花1 -->
+          <ellipse cx="290" cy="52" rx="10" ry="13" fill="#F0566D" opacity="0.45"/>
+          <ellipse cx="278" cy="47" rx="7" ry="10" fill="#F0D956" opacity="0.4" transform="rotate(-20 278 47)"/>
+          <ellipse cx="302" cy="47" rx="7" ry="10" fill="#F0D956" opacity="0.4" transform="rotate(20 302 47)"/>
+          <ellipse cx="290" cy="42" rx="7" ry="10" fill="#F0D956" opacity="0.4"/>
+          <circle cx="290" cy="52" r="5" fill="#F08B54" opacity="0.5"/>
+          <!-- 花2 -->
+          <ellipse cx="270" cy="67" rx="8" ry="11" fill="#F0566D" opacity="0.35"/>
+          <ellipse cx="260" cy="63" rx="5" ry="8" fill="#F0D956" opacity="0.3" transform="rotate(-20 260 63)"/>
+          <ellipse cx="280" cy="63" rx="5" ry="8" fill="#F0D956" opacity="0.3" transform="rotate(20 280 63)"/>
+          <circle cx="270" cy="67" r="4" fill="#F08B54" opacity="0.4"/>
+          <!-- 葉 -->
+          <ellipse cx="265" cy="76" rx="12" ry="5" fill="#80b840" opacity="0.3" transform="rotate(-30 265 76)"/>
+        </svg>
+        <div class="card-content" style="color: #6a0020;">
+          <div class="card-top">
+            <span class="card-period">5/11 〜 5/17</span>
+            <span class="card-rank">🏠 マイキッチン常連</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥2,400</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom">¥600 · 5食 · ¥120/食</div>
+        </div>
+      </div>
+
+      <!-- Lv6 -->
+      <div class="card" style="background: linear-gradient(135deg, #F08B54, #F0566D);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <!-- 複数の茎 -->
+          <line x1="310" y1="130" x2="310" y2="20" stroke="#80b840" stroke-width="2" opacity="0.5"/>
+          <line x1="285" y1="130" x2="285" y2="35" stroke="#80b840" stroke-width="2" opacity="0.45"/>
+          <line x1="260" y1="130" x2="260" y2="50" stroke="#80b840" stroke-width="2" opacity="0.4"/>
+          <line x1="235" y1="130" x2="235" y2="65" stroke="#80b840" stroke-width="1.5" opacity="0.35"/>
+          <line x1="215" y1="130" x2="215" y2="80" stroke="#80b840" stroke-width="1.5" opacity="0.3"/>
+          <!-- 花たち -->
+          <ellipse cx="310" cy="12" rx="12" ry="15" fill="#fff" opacity="0.4"/>
+          <ellipse cx="297" cy="7" rx="8" ry="12" fill="#F0D956" opacity="0.5" transform="rotate(-20 297 7)"/>
+          <ellipse cx="323" cy="7" rx="8" ry="12" fill="#F0D956" opacity="0.5" transform="rotate(20 323 7)"/>
+          <ellipse cx="310" cy="2" rx="8" ry="12" fill="#F0D956" opacity="0.5"/>
+          <circle cx="310" cy="12" r="6" fill="#F08B54" opacity="0.6"/>
+
+          <ellipse cx="285" cy="27" rx="11" ry="14" fill="#fff" opacity="0.35"/>
+          <ellipse cx="273" cy="22" rx="7" ry="11" fill="#F0D956" opacity="0.45" transform="rotate(-20 273 22)"/>
+          <ellipse cx="297" cy="22" rx="7" ry="11" fill="#F0D956" opacity="0.45" transform="rotate(20 297 22)"/>
+          <circle cx="285" cy="27" r="5" fill="#F08B54" opacity="0.55"/>
+
+          <ellipse cx="260" cy="42" rx="10" ry="13" fill="#fff" opacity="0.3"/>
+          <ellipse cx="249" cy="38" rx="7" ry="10" fill="#F0D956" opacity="0.4" transform="rotate(-20 249 38)"/>
+          <ellipse cx="271" cy="38" rx="7" ry="10" fill="#F0D956" opacity="0.4" transform="rotate(20 271 38)"/>
+          <circle cx="260" cy="42" r="5" fill="#F08B54" opacity="0.5"/>
+
+          <ellipse cx="235" cy="57" rx="9" ry="12" fill="#fff" opacity="0.25"/>
+          <circle cx="235" cy="57" r="4" fill="#F08B54" opacity="0.4"/>
+
+          <ellipse cx="215" cy="72" rx="8" ry="11" fill="#fff" opacity="0.2"/>
+          <circle cx="215" cy="72" r="4" fill="#F08B54" opacity="0.35"/>
+
+          <!-- ちょうちょ -->
+          <ellipse cx="170" cy="40" rx="12" ry="7" fill="#fff" opacity="0.3" transform="rotate(-30 170 40)"/>
+          <ellipse cx="185" cy="38" rx="10" ry="6" fill="#fff" opacity="0.25" transform="rotate(20 185 38)"/>
+          <circle cx="178" cy="39" r="2" fill="#F0566D" opacity="0.4"/>
+
+          <!-- 葉 -->
+          <ellipse cx="295" cy="70" rx="18" ry="6" fill="#80b840" opacity="0.35" transform="rotate(-25 295 70)"/>
+          <ellipse cx="268" cy="88" rx="15" ry="5" fill="#80b840" opacity="0.3" transform="rotate(-20 268 88)"/>
+        </svg>
+        <div class="card-content" style="color: #fff;">
+          <div class="card-top">
+            <span class="card-period" style="opacity:0.9">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(255,255,255,0.3)">👑 伝説の自炊王</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥9,800</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom">¥1,200 · 14食 · ¥86/食</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- モノクロ -->
+  <div class="theme-block">
+    <div class="theme-label">🌙 モノクロ — 月と星が広がる</div>
+    <div class="cards-row">
+
+      <!-- Lv0 -->
+      <div class="card" style="background: linear-gradient(135deg, #f5f7f8, #e8ecee);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <path d="M 315 115 Q 300 95 310 80 Q 295 75 295 90 Q 280 82 285 95 Q 295 110 315 115 Z" fill="#bdc6ca" opacity="0.25"/>
+        </svg>
+        <div class="card-content" style="color: #32495f;">
+          <div class="card-top">
+            <span class="card-period">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(50,73,95,0.1)">🌱 キッチン見習い</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥0</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom">¥0 · 0食 · ¥0/食</div>
+        </div>
+      </div>
+
+      <!-- Lv3 -->
+      <div class="card" style="background: linear-gradient(135deg, #d0d8de, #bdc6ca);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <!-- 半月 -->
+          <path d="M 295 90 Q 270 65 280 40 Q 255 35 255 55 Q 232 45 240 68 Q 252 95 295 90 Z" fill="#fff" opacity="0.3"/>
+          <!-- 星 -->
+          <circle cx="240" cy="25" r="3" fill="#fff" opacity="0.6"/>
+          <circle cx="210" cy="45" r="2.5" fill="#fff" opacity="0.5"/>
+          <circle cx="260" cy="15" r="2" fill="#fff" opacity="0.5"/>
+          <circle cx="285" cy="25" r="2" fill="#fff" opacity="0.4"/>
+          <circle cx="220" cy="70" r="2" fill="#fff" opacity="0.4"/>
+          <circle cx="195" cy="30" r="1.5" fill="#fff" opacity="0.4"/>
+          <!-- 星のきらめき -->
+          <line x1="240" y1="21" x2="240" y2="29" stroke="#fff" stroke-width="1" opacity="0.5"/>
+          <line x1="236" y1="25" x2="244" y2="25" stroke="#fff" stroke-width="1" opacity="0.5"/>
+        </svg>
+        <div class="card-content" style="color: #223344;">
+          <div class="card-top">
+            <span class="card-period">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(255,255,255,0.2)">🏠 マイキッチン常連</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥2,400</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom">¥600 · 5食 · ¥120/食</div>
+        </div>
+      </div>
+
+      <!-- Lv6 -->
+      <div class="card" style="background: linear-gradient(135deg, #32495f, #0a1a2a);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <!-- 満月 -->
+          <circle cx="280" cy="65" r="45" fill="#bdc6ca" opacity="0.15"/>
+          <circle cx="280" cy="65" r="35" fill="#bdc6ca" opacity="0.25"/>
+          <circle cx="280" cy="65" r="28" fill="#fff" opacity="0.2"/>
+          <!-- クレーター -->
+          <circle cx="270" cy="55" r="6" fill="#0a1a2a" opacity="0.15"/>
+          <circle cx="290" cy="72" r="4" fill="#0a1a2a" opacity="0.1"/>
+          <!-- 星々 -->
+          <circle cx="30" cy="20" r="3" fill="#fff" opacity="0.8"/>
+          <circle cx="80" cy="10" r="2.5" fill="#fff" opacity="0.7"/>
+          <circle cx="50" cy="50" r="2" fill="#fff" opacity="0.7"/>
+          <circle cx="120" cy="25" r="2.5" fill="#fff" opacity="0.6"/>
+          <circle cx="160" cy="15" r="2" fill="#fff" opacity="0.6"/>
+          <circle cx="100" cy="60" r="2" fill="#fff" opacity="0.6"/>
+          <circle cx="20" cy="75" r="1.5" fill="#fff" opacity="0.5"/>
+          <circle cx="140" cy="55" r="1.5" fill="#fff" opacity="0.5"/>
+          <circle cx="70" cy="85" r="1.5" fill="#fff" opacity="0.5"/>
+          <circle cx="200" cy="35" r="2" fill="#fff" opacity="0.5"/>
+          <circle cx="180" cy="70" r="1.5" fill="#fff" opacity="0.5"/>
+          <circle cx="40" cy="100" r="1.5" fill="#fff" opacity="0.4"/>
+          <circle cx="110" cy="95" r="1" fill="#fff" opacity="0.4"/>
+          <!-- きらめき -->
+          <line x1="30" y1="16" x2="30" y2="24" stroke="#fff" stroke-width="1.5" opacity="0.7"/>
+          <line x1="26" y1="20" x2="34" y2="20" stroke="#fff" stroke-width="1.5" opacity="0.7"/>
+          <line x1="80" y1="6" x2="80" y2="14" stroke="#fff" stroke-width="1" opacity="0.6"/>
+          <line x1="76" y1="10" x2="84" y2="10" stroke="#fff" stroke-width="1" opacity="0.6"/>
+          <!-- 流れ星 -->
+          <line x1="150" y1="40" x2="115" y2="75" stroke="#fff" stroke-width="1.5" opacity="0.4" stroke-linecap="round"/>
+          <line x1="200" y1="20" x2="170" y2="50" stroke="#fff" stroke-width="1" opacity="0.3" stroke-linecap="round"/>
+          <!-- オーロラ -->
+          <path d="M 0 85 Q 60 60 120 75 Q 180 90 240 70" stroke="#98E7D3" stroke-width="3" fill="none" opacity="0.2"/>
+          <path d="M 0 95 Q 70 72 130 85 Q 190 98 250 80" stroke="#98ABE7" stroke-width="2" fill="none" opacity="0.15"/>
+        </svg>
+        <div class="card-content" style="color: #fff;">
+          <div class="card-top">
+            <span class="card-period" style="opacity:0.85">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(255,255,255,0.15)">👑 伝説の自炊王</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥9,800</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom" style="opacity:0.8">¥1,200 · 14食 · ¥86/食</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ベジタブル -->
+  <div class="theme-block">
+    <div class="theme-label">🌳 ベジタブル — 木が広がる</div>
+    <div class="cards-row">
+
+      <!-- Lv0 -->
+      <div class="card" style="background: linear-gradient(135deg, #f7faf0, #eaf3d8);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <line x1="305" y1="130" x2="305" y2="108" stroke="#6a9a20" stroke-width="3" opacity="0.3"/>
+          <ellipse cx="305" cy="103" rx="10" ry="7" fill="#a6c544" opacity="0.2"/>
+        </svg>
+        <div class="card-content" style="color: #2a4a0a;">
+          <div class="card-top">
+            <span class="card-period">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(42,74,10,0.1)">🌱 キッチン見習い</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥0</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom">¥0 · 0食 · ¥0/食</div>
+        </div>
+      </div>
+
+      <!-- Lv3 -->
+      <div class="card" style="background: linear-gradient(135deg, #c8e090, #a6c544);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <!-- 幹 -->
+          <line x1="295" y1="130" x2="295" y2="55" stroke="#8a6a30" stroke-width="5" opacity="0.5"/>
+          <!-- 枝 -->
+          <line x1="295" y1="90" x2="265" y2="70" stroke="#8a6a30" stroke-width="3" opacity="0.4"/>
+          <line x1="295" y1="75" x2="320" y2="58" stroke="#8a6a30" stroke-width="3" opacity="0.4"/>
+          <!-- 葉の塊 -->
+          <ellipse cx="295" cy="42" rx="28" ry="20" fill="#24a368" opacity="0.45"/>
+          <ellipse cx="262" cy="58" rx="20" ry="15" fill="#a6c544" opacity="0.4"/>
+          <ellipse cx="322" cy="46" rx="18" ry="14" fill="#a6c544" opacity="0.35"/>
+          <ellipse cx="295" cy="28" rx="16" ry="12" fill="#a6c544" opacity="0.35"/>
+          <!-- 実 -->
+          <circle cx="280" cy="38" r="4" fill="#f6edb3" stroke="#e8a020" stroke-width="1.5" opacity="0.6"/>
+          <circle cx="308" cy="34" r="3.5" fill="#f6edb3" stroke="#e8a020" stroke-width="1.5" opacity="0.55"/>
+        </svg>
+        <div class="card-content" style="color: #1a3a0a;">
+          <div class="card-top">
+            <span class="card-period">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(255,255,255,0.25)">🏠 マイキッチン常連</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥2,400</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom">¥600 · 5食 · ¥120/食</div>
+        </div>
+      </div>
+
+      <!-- Lv6 -->
+      <div class="card" style="background: linear-gradient(135deg, #24a368, #1a6a40);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <!-- 大きな幹 -->
+          <line x1="290" y1="130" x2="290" y2="20" stroke="#8a6a30" stroke-width="7" opacity="0.55"/>
+          <!-- 大枝 -->
+          <line x1="290" y1="80" x2="240" y2="50" stroke="#8a6a30" stroke-width="4" opacity="0.5"/>
+          <line x1="290" y1="65" x2="330" y2="35" stroke="#8a6a30" stroke-width="4" opacity="0.5"/>
+          <line x1="290" y1="50" x2="255" y2="25" stroke="#8a6a30" stroke-width="3" opacity="0.45"/>
+          <line x1="290" y1="45" x2="315" y2="18" stroke="#8a6a30" stroke-width="3" opacity="0.45"/>
+          <!-- 小枝 -->
+          <line x1="240" y1="50" x2="215" y2="35" stroke="#8a6a30" stroke-width="2" opacity="0.4"/>
+          <line x1="240" y1="50" x2="225" y2="65" stroke="#8a6a30" stroke-width="2" opacity="0.35"/>
+          <!-- 葉の塊 大 -->
+          <ellipse cx="290" cy="8" rx="35" ry="22" fill="#a6c544" opacity="0.45"/>
+          <ellipse cx="238" cy="38" rx="28" ry="20" fill="#a6c544" opacity="0.4"/>
+          <ellipse cx="332" cy="24" rx="24" ry="18" fill="#24a368" opacity="0.4"/>
+          <ellipse cx="254" cy="14" rx="22" ry="16" fill="#a6c544" opacity="0.38"/>
+          <ellipse cx="316" cy="8" rx="20" ry="15" fill="#a6c544" opacity="0.35"/>
+          <ellipse cx="212" cy="25" rx="18" ry="14" fill="#a6c544" opacity="0.35"/>
+          <ellipse cx="222" cy="58" rx="16" ry="12" fill="#a6c544" opacity="0.3"/>
+          <!-- たくさんの実 -->
+          <circle cx="275" cy="12" r="5" fill="#f6edb3" stroke="#e8a020" stroke-width="1.5" opacity="0.65"/>
+          <circle cx="305" cy="6" r="4.5" fill="#f6edb3" stroke="#e8a020" stroke-width="1.5" opacity="0.6"/>
+          <circle cx="235" cy="32" r="4" fill="#f6edb3" stroke="#e8a020" stroke-width="1.5" opacity="0.55"/>
+          <circle cx="255" cy="22" r="4" fill="#f6edb3" stroke="#e8a020" stroke-width="1.5" opacity="0.55"/>
+          <circle cx="325" cy="18" r="3.5" fill="#f6edb3" stroke="#e8a020" stroke-width="1.5" opacity="0.5"/>
+          <circle cx="218" cy="42" r="3" fill="#f6edb3" stroke="#e8a020" stroke-width="1.5" opacity="0.5"/>
+          <!-- 鳥 -->
+          <path d="M 160 30 Q 170 24 180 30" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.5"/>
+          <path d="M 130 50 Q 140 44 150 50" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.4"/>
+        </svg>
+        <div class="card-content" style="color: #fff;">
+          <div class="card-top">
+            <span class="card-period" style="opacity:0.9">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(255,255,255,0.2)">👑 伝説の自炊王</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥9,800</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom" style="opacity:0.85">¥1,200 · 14食 · ¥86/食</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- クール -->
+  <div class="theme-block">
+    <div class="theme-label">🌊 クール — 海が広がる</div>
+    <div class="cards-row">
+
+      <!-- Lv0 -->
+      <div class="card" style="background: linear-gradient(135deg, #f0f8fc, #e0f0f8);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <path d="M 230 125 Q 260 115 290 120 Q 310 118 340 122" stroke="#98D3E7" stroke-width="3" fill="none" opacity="0.3"/>
+        </svg>
+        <div class="card-content" style="color: #0a2a3d;">
+          <div class="card-top">
+            <span class="card-period">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(10,42,61,0.08)">🌱 キッチン見習い</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥0</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom">¥0 · 0食 · ¥0/食</div>
+        </div>
+      </div>
+
+      <!-- Lv3 -->
+      <div class="card" style="background: linear-gradient(135deg, #98D3E7, #6ab8d4);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <!-- 海 -->
+          <path d="M 0 100 Q 60 88 120 95 Q 180 102 240 90 Q 290 80 340 88 L 340 130 L 0 130 Z" fill="#fff" opacity="0.2"/>
+          <path d="M 0 110 Q 50 100 100 107 Q 170 115 230 105 Q 280 96 340 102 L 340 130 L 0 130 Z" fill="#fff" opacity="0.15"/>
+          <!-- 波 -->
+          <path d="M 180 92 Q 200 85 220 90" stroke="#fff" stroke-width="2" fill="none" opacity="0.5"/>
+          <path d="M 240 85 Q 265 78 285 83" stroke="#fff" stroke-width="2" fill="none" opacity="0.4"/>
+          <!-- 太陽 -->
+          <circle cx="300" cy="28" r="18" fill="#F0D956" opacity="0.5"/>
+          <circle cx="300" cy="28" r="14" fill="#F0D956" opacity="0.3"/>
+          <!-- ヨット -->
+          <line x1="240" y1="88" x2="240" y2="62" stroke="#F08B54" stroke-width="2" opacity="0.6"/>
+          <polygon points="240,65 260,75 240,85" fill="#fff" opacity="0.5"/>
+          <!-- カモメ -->
+          <path d="M 160 45 Q 170 38 180 45" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.6"/>
+          <path d="M 130 60 Q 140 53 150 60" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.5"/>
+        </svg>
+        <div class="card-content" style="color: #fff;">
+          <div class="card-top">
+            <span class="card-period" style="opacity:0.9">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(255,255,255,0.25)">🏠 マイキッチン常連</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥2,400</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom">¥600 · 5食 · ¥120/食</div>
+        </div>
+      </div>
+
+      <!-- Lv6 -->
+      <div class="card" style="background: linear-gradient(135deg, #98ABE7, #3a5ab8);">
+        <svg class="card-bg" viewBox="0 0 340 130" preserveAspectRatio="xMaxYMax meet">
+          <!-- 夕日 -->
+          <circle cx="170" cy="70" r="55" fill="#F0D956" opacity="0.2"/>
+          <circle cx="170" cy="70" r="40" fill="#F08B54" opacity="0.25"/>
+          <circle cx="170" cy="70" r="28" fill="#F0566D" opacity="0.2"/>
+          <!-- 海 -->
+          <path d="M 0 88 Q 50 78 100 85 Q 160 93 220 82 Q 270 72 340 80 L 340 130 L 0 130 Z" fill="#98D3E7" opacity="0.4"/>
+          <path d="M 0 100 Q 60 90 120 97 Q 180 104 240 93 Q 290 83 340 90 L 340 130 L 0 130 Z" fill="#fff" opacity="0.2"/>
+          <!-- 波のきらめき -->
+          <path d="M 50 86 Q 70 79 90 84" stroke="#fff" stroke-width="2" fill="none" opacity="0.5"/>
+          <path d="M 120 80 Q 145 73 165 78" stroke="#fff" stroke-width="2" fill="none" opacity="0.5"/>
+          <path d="M 240 76 Q 265 69 285 74" stroke="#fff" stroke-width="2" fill="none" opacity="0.45"/>
+          <!-- イルカ -->
+          <path d="M 60 75 Q 80 58 95 68 Q 85 72 75 68 Q 70 75 60 75 Z" fill="#98ABE7" opacity="0.6"/>
+          <path d="M 95 68 Q 100 60 108 65" stroke="#98ABE7" stroke-width="2" fill="none" opacity="0.5"/>
+          <path d="M 280 70 Q 300 53 315 63 Q 305 67 295 63 Q 290 70 280 70 Z" fill="#98ABE7" opacity="0.55"/>
+          <!-- 灯台 -->
+          <rect x="20" y="55" width="12" height="30" rx="2" fill="#F0566D" opacity="0.5"/>
+          <polygon points="20,55 32,55 26,45" fill="#fff" opacity="0.5"/>
+          <rect x="22" y="58" width="8" height="5" fill="#F0D956" opacity="0.6"/>
+          <!-- カモメ複数 -->
+          <path d="M 120 35 Q 130 28 140 35" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.6"/>
+          <path d="M 100 50 Q 110 43 120 50" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.55"/>
+          <path d="M 200 25 Q 210 18 220 25" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.5"/>
+          <path d="M 230 40 Q 240 33 250 40" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.5"/>
+          <!-- 虹 -->
+          <path d="M 0 65 Q 85 20 170 38" stroke="#F0D956" stroke-width="2.5" fill="none" opacity="0.3"/>
+          <path d="M 0 72 Q 85 28 170 46" stroke="#F08B54" stroke-width="2" fill="none" opacity="0.25"/>
+          <path d="M 0 79 Q 85 36 170 54" stroke="#F0566D" stroke-width="1.5" fill="none" opacity="0.2"/>
+        </svg>
+        <div class="card-content" style="color: #fff;">
+          <div class="card-top">
+            <span class="card-period" style="opacity:0.9">5/11 〜 5/17</span>
+            <span class="card-rank" style="background:rgba(255,255,255,0.2)">👑 伝説の自炊王</span>
+          </div>
+          <div>
+            <div class="card-amount">+¥9,800</div>
+            <div class="card-label">節約額</div>
+          </div>
+          <div class="card-bottom" style="opacity:0.85">¥1,200 · 14食 · ¥86/食</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div style="max-width:760px;margin:16px auto;background:white;border-radius:12px;padding:12px 16px;font-size:11px;color:#666;line-height:1.8;">
+  <strong style="color:#333;">デザインのポイント</strong><br>
+  • レベル0：右下に小さなイラストのみ<br>
+  • レベル3：右半分に広がるイラスト<br>
+  • レベル6：カード全体にイラストが広がり、テキストが上に重なる<br>
+  • イラストは半透明（opacity 0.2〜0.5）でテキストの邪魔をしない
+</div>
+</body>
+</html>

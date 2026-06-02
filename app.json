@@ -1,31 +1,59 @@
 {
   "expo": {
-    "name": "recipe-cost-app",
+    "name": "つくろご",
     "slug": "recipe-cost-app",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/adaptive-iconv3.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#fb6d6e"
+    },
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.shockpan.recipecostapp",
+      "buildNumber": "2",
+      "usesAppleSignIn": true,
+      "splash": {
+        "image": "./assets/splash-ios.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#fb6d6e"
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "レシート撮影機能で使用します",
+        "NSPhotoLibraryUsageDescription": "料理の写真を記録に追加するため、およびカード画像をカメラロールに保存するためにフォトライブラリへのアクセスが必要です。",
+        "NSPhotoLibraryAddUsageDescription": "作成した自炊カードの画像をカメラロールに保存するためにフォトライブラリへの書き込みが必要です。",
+        "NSUserTrackingUsageDescription": "あなたの興味に合った広告を表示するために、この識別子を使用します。",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/adaptive-iconv3.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": [
+        "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
-        "android.permission.CAMERA"
-      ]
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO"
+      ],
+      "package": "com.shockpan.recipecostapp",
+      "versionCode": 2,
+      "splash": {
+        "image": "./assets/splash.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#fb6d6e"
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -35,7 +63,33 @@
       "expo-sqlite",
       "expo-router",
       "expo-image-picker",
-      "expo-camera"
+      "expo-camera",
+      "expo-media-library",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.841594053539-cpbu6ghk7j0cda5931ak9mgmjgnh819u"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#fb6d6e"
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-1043307233758957~9707027291",
+          "iosAppId": "ca-app-pub-1043307233758957~4948913224"
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "あなたの興味に合った広告を表示するために、この識別子を使用します。"
+        }
+      ]
     ],
     "extra": {
       "router": {},

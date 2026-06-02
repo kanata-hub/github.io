@@ -1,5 +1,5 @@
 import { getDatabase } from './schema';
-import type { Unit, Category, IngredientStatus } from './schema';
+import type { Unit, Category, IngredientStatus, ExpiryType } from './schema';
 import { randomUUID } from '../utils/uuid';
 
 export type Ingredient = {
@@ -11,6 +11,8 @@ export type Ingredient = {
   category: Category;
   price_per_unit: number;
   purchased_at: string;
+  expiry_date: string | null;
+  expiry_type: ExpiryType;
   receipt_id: string | null;
   status: IngredientStatus;
   created_at: string;
@@ -23,6 +25,8 @@ export type CreateIngredientInput = {
   unit: Unit;
   category: Category;
   purchased_at: string;
+  expiry_date?: string | null;
+  expiry_type?: ExpiryType;
   receipt_id?: string;
   status?: IngredientStatus;
 };
@@ -34,6 +38,8 @@ export type UpdateIngredientInput = Partial<{
   unit: Unit;
   category: Category;
   purchased_at: string;
+  expiry_date: string | null;
+  expiry_type: ExpiryType;
   receipt_id: string | null;
   status: IngredientStatus;
 }>;
@@ -89,14 +95,16 @@ export async function createIngredient(input: CreateIngredientInput): Promise<In
   const price_per_unit = input.total_price / input.total_amount;
   const status: IngredientStatus = input.status ?? 'active';
   const receipt_id = input.receipt_id ?? null;
+  const expiry_date = input.expiry_date ?? null;
+  const expiry_type: ExpiryType = input.expiry_type ?? 'best_before';
 
   try {
     await db.runAsync(
       `INSERT INTO ingredients
-         (id, name, total_price, total_amount, unit, category, price_per_unit, purchased_at, receipt_id, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, name, total_price, total_amount, unit, category, price_per_unit, purchased_at, expiry_date, expiry_type, receipt_id, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [id, input.name, input.total_price, input.total_amount, input.unit, input.category,
-       price_per_unit, input.purchased_at, receipt_id, status, now],
+       price_per_unit, input.purchased_at, expiry_date, expiry_type, receipt_id, status, now],
     );
   } catch (error) {
     console.error('[createIngredient] INSERT failed:', error);
@@ -106,7 +114,7 @@ export async function createIngredient(input: CreateIngredientInput): Promise<In
   return {
     id, name: input.name, total_price: input.total_price, total_amount: input.total_amount,
     unit: input.unit, category: input.category, price_per_unit,
-    purchased_at: input.purchased_at, receipt_id, status, created_at: now,
+    purchased_at: input.purchased_at, expiry_date, expiry_type, receipt_id, status, created_at: now,
   };
 }
 
@@ -119,13 +127,15 @@ export async function updateIngredient(id: string, input: UpdateIngredientInput)
   const total_amount = input.total_amount ?? current.total_amount;
   const price_per_unit = total_price / total_amount;
 
-  // receipt_id は明示的に null を渡せるように 'receipt_id' in input でチェック
+  // expiry_date / receipt_id は明示的に null を渡せるように 'key' in input でチェック
+  const expiry_date = 'expiry_date' in input ? (input.expiry_date ?? null) : current.expiry_date;
   const receipt_id = 'receipt_id' in input ? (input.receipt_id ?? null) : current.receipt_id;
+  const expiry_type: ExpiryType = input.expiry_type ?? current.expiry_type ?? 'best_before';
 
   await db.runAsync(
     `UPDATE ingredients SET
        name = ?, total_price = ?, total_amount = ?, unit = ?, category = ?,
-       price_per_unit = ?, purchased_at = ?, receipt_id = ?, status = ?
+       price_per_unit = ?, purchased_at = ?, expiry_date = ?, expiry_type = ?, receipt_id = ?, status = ?
      WHERE id = ?`,
     [
       input.name ?? current.name,
@@ -134,6 +144,8 @@ export async function updateIngredient(id: string, input: UpdateIngredientInput)
       input.category ?? current.category,
       price_per_unit,
       input.purchased_at ?? current.purchased_at,
+      expiry_date,
+      expiry_type,
       receipt_id,
       input.status ?? current.status,
       id,

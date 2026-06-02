@@ -1,7 +1,19 @@
 {
   "permissions": {
     "allow": [
-      "PowerShell(node -e \"console.log\\(require\\('./node_modules/react-native-reanimated/package.json'\\).version\\)\")"
+      "PowerShell(node -e \"console.log\\(require\\('./node_modules/react-native-reanimated/package.json'\\).version\\)\")",
+      "Bash(npx expo *)",
+      "Bash(node -e \"const p = require\\('./node_modules/react-native-reanimated/package.json'\\); console.log\\('peerDeps:', JSON.stringify\\(p.peerDependencies, null, 2\\)\\); console.log\\('deps:', JSON.stringify\\(p.dependencies?.['react-native-worklets'] || p.dependencies?.['react-native-worklets-core'] || 'none', null, 2\\)\\)\")",
+      "Bash(npm info *)",
+      "Bash(node -e \"const d=require\\('fs'\\).readFileSync\\('/dev/stdin','utf8'\\); const v=JSON.parse\\(d\\); console.log\\(v.filter\\(x=>x.startsWith\\('0.8'\\)\\).join\\('\\\\n'\\)\\)\")",
+      "Bash(npm install *)",
+      "Bash(node -e \"console.log\\('reanimated:', require\\('./node_modules/react-native-reanimated/package.json'\\).version\\)\")",
+      "Bash(node -e \"console.log\\('worklets:', require\\('./node_modules/react-native-worklets/package.json'\\).version\\)\")",
+      "Bash(eas build *)",
+      "Bash(npm list *)",
+      "Bash(findstr worklets *)",
+      "Bash(node -e \"const lock = require\\('./package-lock.json'\\); const w = lock.packages['node_modules/react-native-worklets']; console.log\\('worklets in lock:', JSON.stringify\\(w, null, 2\\)\\);\")",
+      "Bash(node -e \"const l=require\\('./package-lock.json'\\); const w=l.packages['node_modules/react-native-worklets']; console.log\\(w ? JSON.stringify\\(w,null,2\\) : '（記載なし）'\\);\")"
     ]
   }
 }

@@ -4,6 +4,7 @@ import type { Recipe } from '../db/recipes';
 import { formatDate } from '../utils/dateUtils';
 import { formatCost } from '../utils/costCalculator';
 import MealSlotBadge from './MealSlotBadge';
+import { useTheme } from '../contexts/ThemeContext';
 
 type Props = {
   recipe: Recipe;
@@ -12,12 +13,12 @@ type Props = {
 };
 
 export default function RecipeCard({ recipe, thumbnailUri, onPress }: Props) {
+  const { theme } = useTheme();
   return (
     <Pressable
       style={({ pressed }) => [styles.container, pressed && styles.pressed]}
       onPress={onPress}
     >
-      {/* サムネイル */}
       {thumbnailUri ? (
         <Image source={{ uri: thumbnailUri }} style={styles.thumbnail} />
       ) : (
@@ -26,20 +27,36 @@ export default function RecipeCard({ recipe, thumbnailUri, onPress }: Props) {
         </View>
       )}
 
-      {/* 情報 */}
       <View style={styles.body}>
         <View style={styles.topRow}>
           <View style={styles.badgeRow}>
-            {recipe.meal_slot.map((slot) => (
-              <MealSlotBadge key={slot} slot={slot} size="sm" />
-            ))}
+            {recipe.is_eating_out ? (
+              <View style={styles.eatingOutBadge}>
+                <Text style={styles.eatingOutBadgeText}>外食</Text>
+              </View>
+            ) : (
+              recipe.meal_slot.map((slot) => (
+                <MealSlotBadge key={slot} slot={slot} size="sm" />
+              ))
+            )}
           </View>
           <Text style={styles.date}>{formatDate(recipe.meal_date)}</Text>
         </View>
         <Text style={styles.name} numberOfLines={1}>{recipe.name}</Text>
+        {recipe.is_eating_out && recipe.eating_out_name ? (
+          <Text style={styles.storeName} numberOfLines={1}>{recipe.eating_out_name}</Text>
+        ) : null}
         <View style={styles.bottomRow}>
-          <Text style={styles.servings}>{recipe.servings * recipe.meal_slot.length}食</Text>
-          <Text style={styles.cost}>{formatCost(recipe.cost_per_serving)}/人</Text>
+          {recipe.is_eating_out ? (
+            <Text style={styles.eatingOutPrice}>
+              {formatCost(recipe.eating_out_price ?? 0)}
+            </Text>
+          ) : (
+            <>
+              <Text style={styles.servings}>{recipe.servings * recipe.meal_slot.length}食</Text>
+              <Text style={[styles.cost, { color: theme.primary }]}>{formatCost(recipe.cost_per_serving)}/人</Text>
+            </>
+          )}
         </View>
       </View>
 
@@ -105,6 +122,25 @@ const styles = StyleSheet.create({
   cost: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#1D9E75',
+  },
+  eatingOutBadge: {
+    backgroundColor: '#E8E8E8',
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  eatingOutBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#666',
+  },
+  storeName: {
+    fontSize: 12,
+    color: '#888',
+  },
+  eatingOutPrice: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#888',
   },
 });

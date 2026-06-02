@@ -19,10 +19,15 @@ import { getAppSettings } from '../db/settings';
 import type { AppSettings } from '../db/settings';
 import type { Category } from '../db/schema';
 import { CATEGORY_FILTERS, CATEGORY_FILTER_LABELS } from '../constants/categories';
+import { CATEGORY_CHIP_BASE } from '../constants/categoryStyles';
 import type { CategoryFilter } from '../constants/categories';
 import IngredientRow from '../components/IngredientRow';
+import { useTheme } from '../contexts/ThemeContext';
+import type { AppTheme } from '../constants/themes';
 
 export default function PantryAddScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const router = useRouter();
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [filter, setFilter] = useState<CategoryFilter>('all');
@@ -56,23 +61,15 @@ export default function PantryAddScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
 
-      {/* ヘッダー */}
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={8} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color="#1D9E75" />
+          <Ionicons name="chevron-back" size={24} color={theme.primary} />
           <Text style={styles.backText}>戻る</Text>
         </Pressable>
         <Text style={styles.headerTitle}>パントリー</Text>
-        <Pressable
-          style={styles.addButton}
-          onPress={() => router.push('/receipt-scan')}
-          accessibilityLabel="食材を追加"
-        >
-          <Ionicons name="add" size={24} color="#fff" />
-        </Pressable>
+        <View style={{ width: 36 }} />
       </View>
 
-      {/* カテゴリフィルタ */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -93,7 +90,7 @@ export default function PantryAddScreen() {
       </ScrollView>
 
       {loading ? (
-        <ActivityIndicator style={styles.loader} size="large" color="#1D9E75" />
+        <ActivityIndicator style={styles.loader} size="large" color={theme.primary} />
       ) : (
         <FlatList
           data={ingredients}
@@ -107,84 +104,91 @@ export default function PantryAddScreen() {
             />
           )}
           ListEmptyComponent={<EmptyState />}
-          contentContainerStyle={ingredients.length === 0 ? styles.emptyContainer : undefined}
+          contentContainerStyle={ingredients.length === 0 ? styles.emptyContainer : styles.listContent}
         />
       )}
 
+      <Pressable
+        style={styles.fab}
+        onPress={() => router.push('/receipt-scan')}
+        accessibilityLabel="食材を追加"
+      >
+        <Ionicons name="add" size={28} color="#fff" />
+      </Pressable>
     </SafeAreaView>
   );
 }
 
 function EmptyState() {
   return (
-    <View style={styles.empty}>
+    <View style={emptyStyles.container}>
       <Ionicons name="basket-outline" size={56} color="#C0C0C0" />
-      <Text style={styles.emptyTitle}>食材がありません</Text>
-      <Text style={styles.emptySubText}>右上の ＋ から食材を追加しましょう</Text>
+      <Text style={emptyStyles.title}>食材がありません</Text>
+      <Text style={emptyStyles.subText}>右下の ＋ から食材を追加しましょう</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F7F7' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E0E0E0',
-  },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: 72,
-  },
-  backText: {
-    fontSize: 16,
-    color: '#1D9E75',
-    fontWeight: '500',
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#1A1A1A',
-  },
-  addButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#1D9E75',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterScroll: {
-    backgroundColor: '#fff',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E0E0E0',
-    maxHeight: 52,
-  },
-  filterContent: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 16,
-    backgroundColor: '#F0F0F0',
-  },
-  chipActive: { backgroundColor: '#1D9E75' },
-  chipText: { fontSize: 13, fontWeight: '500', color: '#555' },
-  chipTextActive: { color: '#fff' },
-  loader: { flex: 1 },
-  emptyContainer: { flex: 1 },
-  empty: {
+const emptyStyles = StyleSheet.create({
+  container: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingTop: 80,
   },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: '#999' },
-  emptySubText: { fontSize: 13, color: '#BBB' },
+  title: { fontSize: 16, fontWeight: '600', color: '#999' },
+  subText: { fontSize: 13, color: '#BBB' },
 });
+
+function createStyles(theme: AppTheme) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: theme.background },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 12,
+      paddingVertical: 12,
+      backgroundColor: '#fff',
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: '#E0E0E0',
+    },
+    backBtn: { flexDirection: 'row', alignItems: 'center', width: 72 },
+    backText: { fontSize: 16, color: theme.primary, fontWeight: '500' },
+    headerTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
+    addButton: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: theme.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    filterScroll: CATEGORY_CHIP_BASE.filterScroll,
+    filterContent: CATEGORY_CHIP_BASE.filterContent,
+    chip: CATEGORY_CHIP_BASE.chip,
+    chipActive: { backgroundColor: theme.primary },
+    chipText: CATEGORY_CHIP_BASE.chipText,
+    chipTextActive: CATEGORY_CHIP_BASE.chipTextActive,
+    loader: { flex: 1 },
+    listContent: { paddingBottom: 100 },
+    emptyContainer: { flex: 1 },
+    fab: {
+      position: 'absolute',
+      right: 20,
+      bottom: 28,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: theme.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.2,
+      shadowRadius: 8,
+      elevation: 6,
+    },
+  });
+}
