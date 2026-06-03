@@ -497,6 +497,7 @@ export default function NewRecipeScreen() {
                   </Pressable>
                 ))}
               </View>
+              <Text style={fieldStyles.fieldHint}>複数選択できます</Text>
             </Field>
 
             {/* 人前数 */}
@@ -866,6 +867,7 @@ function IngredientPickerModal({ visible, selectedIds, onClose, onSelect, reload
 const fieldStyles = StyleSheet.create({
   field: { gap: 8 },
   fieldLabel: { fontSize: 13, fontWeight: '600', color: '#555' },
+  fieldHint: { fontSize: 12, color: '#AAA' },
 });
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

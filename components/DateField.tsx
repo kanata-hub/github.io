@@ -4,6 +4,15 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 
+// 無効な Date・エポック以前の Date を undefined に変換する
+function safeDate(d?: Date): Date | undefined {
+  if (!d) return undefined;
+  const t = d.getTime();
+  if (isNaN(t)) return undefined;   // Invalid Date
+  if (t < 0) return undefined;      // 1970/1/1 UTC より前は無効扱い
+  return d;
+}
+
 type Props = {
   value: Date | null;
   onChange: (date: Date) => void;
@@ -17,8 +26,17 @@ export function DateField({ value, onChange, placeholder = '未設定', minimumD
   const [open, setOpen] = useState(false);
   const [temp, setTemp] = useState<Date>(value ?? new Date());
 
+  const safeMin = safeDate(minimumDate);
+  const safeMax = safeDate(maximumDate);
+
   function openPicker() {
-    setTemp(value ?? new Date());
+    const nextTemp = value ?? new Date();
+    setTemp(nextTemp);
+    console.log(
+      '[DateField] opening picker: temp=', nextTemp.toISOString(),
+      'min=', safeMin?.toISOString(),
+      'max=', safeMax?.toISOString(),
+    );
     setOpen(true);
   }
 
@@ -47,8 +65,8 @@ export function DateField({ value, onChange, placeholder = '未設定', minimumD
           value={value ?? new Date()}
           mode="date"
           display="default"
-          minimumDate={minimumDate}
-          maximumDate={maximumDate}
+          minimumDate={safeMin}
+          maximumDate={safeMax}
           onChange={handleAndroidChange}
         />
       )}
@@ -70,8 +88,8 @@ export function DateField({ value, onChange, placeholder = '未設定', minimumD
                 mode="date"
                 display="inline"
                 locale="ja-JP"
-                minimumDate={minimumDate}
-                maximumDate={maximumDate}
+                minimumDate={safeMin}
+                maximumDate={safeMax}
                 onChange={handleIosChange}
               />
             </Pressable>

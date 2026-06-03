@@ -75,6 +75,7 @@ export default function HomeScreen() {
   const [thumbnails, setThumbnails] = useState<Map<string, string>>(new Map());
   const [favorites, setFavorites] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
+  const [adHeight, setAdHeight] = useState(50);
 
   const weekFlatListRef = useRef<FlatList<WeekData>>(null);
   const viewabilityConfigRef = useRef({ itemVisiblePercentThreshold: 50 });
@@ -153,6 +154,7 @@ export default function HomeScreen() {
         <FlatList
           data={recipes}
           keyExtractor={(item) => item.id}
+          style={styles.list}
           ListHeaderComponent={
             <>
               {/* 週間統計スワイプカード */}
@@ -215,7 +217,9 @@ export default function HomeScreen() {
           ListEmptyComponent={
             recipes.length === 0 ? (
               <View style={styles.emptyRecipes}>
+                <Ionicons name="restaurant-outline" size={48} color="#C0C0C0" />
                 <Text style={styles.emptyText}>まだ料理が記録されていません</Text>
+                <Text style={styles.emptySubText}>右下の ＋ から料理を記録しましょう</Text>
               </View>
             ) : null
           }
@@ -223,14 +227,19 @@ export default function HomeScreen() {
         />
       )}
 
+      <View
+        style={{ minHeight: 50 }}
+        onLayout={(e) => setAdHeight(e.nativeEvent.layout.height)}
+      >
+        <AdBanner />
+      </View>
       <Pressable
-        style={styles.fab}
+        style={[styles.fab, { bottom: 28 + adHeight }]}
         onPress={() => router.push('/recipe/new')}
         accessibilityLabel="料理を記録する"
       >
         <Ionicons name="add" size={28} color="#fff" />
       </Pressable>
-      <AdBanner />
     </SafeAreaView>
   );
 }
@@ -615,7 +624,8 @@ function createStyles(theme: AppTheme) {
     },
     headerTitle: { fontSize: 20, fontWeight: '500', color: '#ffffff' },
     loader: { flex: 1 },
-    listContent: { paddingBottom: 160 },
+    list: { flex: 1 },
+    listContent: { paddingBottom: 96 },
     statsCardOuter: {
       marginHorizontal: 16,
       marginTop: 16,
@@ -650,8 +660,9 @@ function createStyles(theme: AppTheme) {
       paddingBottom: 8,
     },
     separator: { height: 0.5, backgroundColor: theme.primary, opacity: 0.3 },
-    emptyRecipes: { paddingVertical: 40, alignItems: 'center' },
+    emptyRecipes: { paddingVertical: 40, alignItems: 'center', gap: 8 },
     emptyText: { fontSize: 14, color: '#999' },
+    emptySubText: { fontSize: 13, color: '#BBB' },
     fab: {
       position: 'absolute',
       right: 20,

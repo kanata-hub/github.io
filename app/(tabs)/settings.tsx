@@ -575,6 +575,9 @@ export default function SettingsScreen() {
 
         {/* 通知 */}
         <Section title="通知" theme={theme}>
+          <Text style={styles.backupDescription}>
+            設定した曜日・時刻に今週の自炊記録（食数・節約額・称号）をお知らせします
+          </Text>
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>週次通知</Text>
             <Switch
@@ -731,10 +734,18 @@ export default function SettingsScreen() {
               </View>
             </>
           ) : (
-            <Pressable style={styles.googleSignInBtn} onPress={handleGoogleSignIn}>
-              <Ionicons name="logo-google" size={18} color="#4285F4" />
-              <Text style={styles.googleSignInText}>Googleアカウントで連携する</Text>
-            </Pressable>
+            <>
+              <Pressable style={styles.googleSignInBtn} onPress={handleGoogleSignIn}>
+                <Ionicons name="logo-google" size={18} color="#4285F4" />
+                <Text style={styles.googleSignInText}>Googleアカウントで連携する</Text>
+              </Pressable>
+              <View style={styles.backupWarningRow}>
+                <Ionicons name="warning-outline" size={14} color="#B45309" />
+                <Text style={styles.backupWarningText}>
+                  バックアップ未設定の場合、機種変更やアプリの再インストール時にデータが失われます
+                </Text>
+              </View>
+            </>
           )}
         </Section>
       </ScrollView>
@@ -976,6 +987,20 @@ function createStyles(theme: AppTheme) {
       paddingHorizontal: 16,
       paddingTop: 12,
       paddingBottom: 4,
+    },
+    backupWarningRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 6,
+      paddingHorizontal: 16,
+      paddingTop: 4,
+      paddingBottom: 12,
+    },
+    backupWarningText: {
+      flex: 1,
+      fontSize: 12,
+      color: '#B45309',
+      lineHeight: 18,
     },
     appleSignInWrapper: {
       padding: 12,
