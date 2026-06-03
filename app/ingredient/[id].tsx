@@ -284,7 +284,7 @@ export default function IngredientDetailScreen() {
           </Field>
 
           <Field label="購入日" styles={styles}>
-            <DateField value={purchasedAt} onChange={setPurchasedAt} maximumDate={new Date()} />
+            <DateField key="purchase" value={purchasedAt} onChange={setPurchasedAt} maximumDate={new Date()} />
           </Field>
 
           <Field label="期限（任意）" styles={styles}>
@@ -297,7 +297,7 @@ export default function IngredientDetailScreen() {
             />
             <View style={styles.expiryRow}>
               <View style={{ flex: 1 }}>
-                <DateField value={expiryDate} onChange={setExpiryDate} placeholder="未設定" />
+                <DateField key="expiry" value={expiryDate} onChange={setExpiryDate} placeholder="未設定" />
               </View>
               {expiryDate && (
                 <Pressable style={styles.clearBtn} onPress={() => setExpiryDate(null)}>

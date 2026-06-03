@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
@@ -28,6 +28,11 @@ export function DateField({ value, onChange, placeholder = '未設定', minimumD
 
   const safeMin = safeDate(minimumDate);
   const safeMax = safeDate(maximumDate);
+
+  // value が外から変わったとき（クリア・復元など）に temp を追従させる
+  useEffect(() => {
+    if (value) setTemp(value);
+  }, [value]);
 
   function openPicker() {
     const nextTemp = value ?? new Date();
