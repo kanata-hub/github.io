@@ -23,6 +23,7 @@ import type { CategoryFilter } from '../../constants/categories';
 import IngredientRow from '../../components/IngredientRow';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
 import { useTheme } from '../../contexts/ThemeContext';
+import AdBanner from '../../components/AdBanner';
 import type { AppTheme } from '../../constants/themes';
 import { StatusBar } from 'expo-status-bar';
 
@@ -35,6 +36,7 @@ export default function PantryScreen() {
   const [filter, setFilter] = useState<CategoryFilter>('all');
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [adHeight, setAdHeight] = useState(50);
 
   useFocusEffect(
     useCallback(() => {
@@ -124,8 +126,14 @@ export default function PantryScreen() {
         />
       )}
 
+      <View
+        style={{ minHeight: 50 }}
+        onLayout={(e) => setAdHeight(e.nativeEvent.layout.height)}
+      >
+        <AdBanner />
+      </View>
       <Pressable
-        style={styles.fab}
+        style={[styles.fab, { bottom: 28 + adHeight }]}
         onPress={() => router.push('/receipt-scan')}
         accessibilityLabel="食材を追加"
       >

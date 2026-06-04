@@ -173,11 +173,12 @@ export default function NewRecipeScreen() {
 
     // 広告表示（保存処理とは独立、エラーは無視）
     try {
-      const canShow = await canShowAd();
-      if (canShow) {
-        await markAdShown();
-        await showInterstitialAd();
-      }
+      // インタースティシャル広告 いったん無効化中
+      // const canShow = await canShowAd();
+      // if (canShow) {
+      //   await markAdShown();
+      //   await showInterstitialAd();
+      // }
       router.back();
     } catch {
       router.back();
@@ -252,11 +253,12 @@ export default function NewRecipeScreen() {
     // 広告表示（保存処理とは独立、エラーは無視）
     const navigateWithAd = async () => {
       try {
-        const canShow = await canShowAd();
-        if (canShow) {
-          await markAdShown();
-          await showInterstitialAd();
-        }
+        // インタースティシャル広告 いったん無効化中
+        // const canShow = await canShowAd();
+        // if (canShow) {
+        //   await markAdShown();
+        //   await showInterstitialAd();
+        // }
         router.back();
       } catch {
         router.back();

@@ -356,7 +356,7 @@ export default function ReceiptScanScreen() {
             </Field>
 
             <Field label="購入日">
-              <DateField key="purchase" value={purchasedAt} onChange={setPurchasedAt} maximumDate={new Date()} />
+              <DateField key="purchase" value={purchasedAt} onChange={setPurchasedAt} />
             </Field>
 
             <Field label="期限（任意）">

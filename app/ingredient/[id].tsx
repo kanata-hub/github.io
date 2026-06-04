@@ -284,7 +284,7 @@ export default function IngredientDetailScreen() {
           </Field>
 
           <Field label="購入日" styles={styles}>
-            <DateField key="purchase" value={purchasedAt} onChange={setPurchasedAt} maximumDate={new Date()} />
+            <DateField key="purchase" value={purchasedAt} onChange={setPurchasedAt} />
           </Field>
 
           <Field label="期限（任意）" styles={styles}>
