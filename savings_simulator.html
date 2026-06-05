@@ -243,7 +243,7 @@ const CONFIG = {
   // シェアテキストのテンプレート
   SHARE_TEXT: (yearly, monthly, eatout, cost, ratio) => {
     const ratioLabel = `${Math.round(ratio * 10)}割`;
-    return `【自炊節約診断の結果】\n🌷 年間 +¥${yearly.toLocaleString()} お得\n🍳 月あたり 約¥${monthly.toLocaleString()} の節約効果\n─ 私の回答 ─\n① 外食・コンビニ食：週${eatout}回\n② 1食あたり：¥${cost.toLocaleString()}\n③ 自炊にできそう：${ratioLabel}`;
+    return `【自炊節約診断の結果】\n🌷 年間 +¥${yearly.toLocaleString()} お得\n🍳 月あたり 約¥${monthly.toLocaleString()} の節約効果\n─ 私の回答 ─\n① 外食・コンビニ食：週${eatout}回\n② 1食あたり：¥${cost.toLocaleString()}\n③ 自炊にできそう：${ratioLabel}\n#自炊節約診断 #つくろご`;
   },
 
   // シェアURL（ハッシュ・UTMを除いた正規URL）
