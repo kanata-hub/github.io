@@ -240,9 +240,11 @@ const CONFIG = {
   // Google Analytics 4 測定ID（例: 'G-XXXXXXXXXX'）
   GA_MEASUREMENT_ID: 'G-XXXXXXXXXX',
 
-  // シェアテキストのテンプレート（yearly: 年間節約額の数値）
-  SHARE_TEXT: (yearly) =>
-    `私は自炊で年間+¥${yearly.toLocaleString()}浮く診断でした!🌷 #自炊節約診断 #つくろご`,
+  // シェアテキストのテンプレート
+  SHARE_TEXT: (yearly, monthly, eatout, cost, ratio) => {
+    const ratioLabel = `${Math.round(ratio * 10)}割`;
+    return `【自炊節約診断の結果】\n🌷 年間 +¥${yearly.toLocaleString()} お得\n🍳 月あたり 約¥${monthly.toLocaleString()} の節約効果\n─ 私の回答 ─\n① 外食・コンビニ食：週${eatout}回\n② 1食あたり：¥${cost.toLocaleString()}\n③ 自炊にできそう：${ratioLabel}`;
+  },
 
   // シェアURL（ハッシュ・UTMを除いた正規URL）
   get SHARE_URL() {
@@ -301,6 +303,7 @@ fireEvent('simulator_view');
 
 const answers = { eatout: null, cost: null, ratio: null };
 let currentYearly = 0;
+let currentMonthly = 0;
 
 document.querySelectorAll('.opts').forEach((group) => {
   const key = group.dataset.group;
@@ -323,6 +326,7 @@ function tryCalc() {
   const yearly        = Math.round(weekly * 52 / 100) * 100;
 
   currentYearly = yearly;
+  currentMonthly = Math.round(weekly * 4.3);
   animateNumber(yearly);
 
   document.getElementById('detail').textContent =
@@ -364,7 +368,7 @@ document.getElementById('cta').addEventListener('click', () => {
 
 // シェアボタン: Web Share API優先、非対応はX(Twitter)へフォールバック
 document.getElementById('shareBtn').addEventListener('click', () => {
-  const text = CONFIG.SHARE_TEXT(currentYearly);
+  const text = CONFIG.SHARE_TEXT(currentYearly, currentMonthly, answers.eatout, answers.cost, answers.ratio);
   const url  = CONFIG.SHARE_URL;
 
   if (navigator.share) {
