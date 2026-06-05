@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自炊でいくら浮く?かんたん診断</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Outfit:wght@600;800&display=swap');
+
+:root {
+  --pink: #F0566D;
+  --orange: #F08B54;
+  --yellow: #F0D956;
+  --ink: #6a0020;
+  --soft: #ffffff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Zen Maru Gothic', sans-serif;
+  background: linear-gradient(160deg, #fff0f2 0%, #ffe2e8 50%, #ffd0d8 100%);
+  min-height: 100vh;
+  color: var(--ink);
+  display: flex;
+  justify-content: center;
+  padding: 20px 16px 40px;
+  overflow-x: hidden;
+}
+.phone {
+  width: 100%;
+  max-width: 400px;
+  position: relative;
+}
+
+/* floating background tulips */
+.bg-deco { position: fixed; pointer-events: none; opacity: 0.4; z-index: 0; }
+.bg-deco.t1 { top: 8%; left: -20px; transform: rotate(-15deg); }
+.bg-deco.t2 { top: 40%; right: -25px; transform: rotate(20deg); }
+.bg-deco.t3 { bottom: 6%; left: -10px; transform: rotate(10deg); }
+
+.header { text-align: center; margin-bottom: 22px; position: relative; z-index: 1; }
+.kicker {
+  display: inline-block;
+  font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  color: #fff; background: var(--pink);
+  padding: 4px 14px; border-radius: 20px; margin-bottom: 12px;
+  box-shadow: 0 4px 12px rgba(240,86,109,0.3);
+}
+h1 { font-size: 23px; font-weight: 900; line-height: 1.4; }
+h1 .em { color: var(--pink); }
+.sub { font-size: 12px; color: #b06a78; margin-top: 8px; }
+
+.card {
+  background: var(--soft);
+  border-radius: 24px;
+  padding: 24px 20px;
+  box-shadow: 0 12px 40px rgba(240,86,109,0.18);
+  position: relative; z-index: 1;
+  border: 2px solid #fff;
+}
+
+.q { margin-bottom: 26px; }
+.q:last-of-type { margin-bottom: 8px; }
+.q-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--orange), var(--pink));
+  color: #fff; font-size: 12px; font-weight: 800; margin-right: 8px;
+  font-family: 'Outfit', sans-serif;
+}
+.q-label { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; }
+
+.opts { display: flex; gap: 8px; flex-wrap: wrap; }
+.opt {
+  flex: 1; min-width: calc(33% - 6px);
+  padding: 12px 4px; border-radius: 14px;
+  border: 2px solid #ffe2e8; background: #fff8f9;
+  font-family: inherit; font-size: 14px; font-weight: 700; color: var(--ink);
+  cursor: pointer; transition: all 0.18s ease;
+  text-align: center;
+}
+.opt small { display: block; font-size: 10px; font-weight: 500; color: #c08a96; margin-top: 2px; }
+.opt:active { transform: scale(0.96); }
+.opt.active {
+  background: linear-gradient(135deg, var(--orange), var(--pink));
+  border-color: var(--pink); color: #fff;
+  box-shadow: 0 6px 16px rgba(240,86,109,0.35);
+  transform: translateY(-2px);
+}
+.opt.active small { color: rgba(255,255,255,0.85); }
+
+/* result */
+.result {
+  margin-top: 24px; padding: 26px 20px;
+  border-radius: 20px; text-align: center;
+  background: linear-gradient(150deg, var(--yellow) 0%, var(--orange) 55%, var(--pink) 100%);
+  color: #fff; position: relative; overflow: hidden;
+  opacity: 0; transform: translateY(16px) scale(0.96);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(.2,.9,.3,1.2);
+  max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: 0;
+}
+.result.show {
+  opacity: 1; transform: translateY(0) scale(1);
+  max-height: 600px; padding-top: 26px; padding-bottom: 26px; margin-top: 24px;
+}
+.result::before {
+  content: ''; position: absolute; top: -40px; right: -40px;
+  width: 140px; height: 140px; border-radius: 50%;
+  background: rgba(255,255,255,0.18);
+}
+.result-label { font-size: 13px; font-weight: 700; opacity: 0.95; position: relative; }
+.result-amount {
+  font-family: 'Outfit', sans-serif;
+  font-size: 52px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -1px; margin: 6px 0; position: relative;
+  text-shadow: 0 4px 16px rgba(160,16,48,0.25);
+}
+.result-amount .yen { font-size: 30px; vertical-align: 8px; margin-right: 2px; }
+.result-unit { font-size: 13px; font-weight: 700; opacity: 0.95; position: relative; }
+.result-detail {
+  font-size: 12px; opacity: 0.9; margin-top: 14px;
+  background: rgba(255,255,255,0.2); border-radius: 12px;
+  padding: 8px 12px; display: inline-block; position: relative;
+}
+
+.cta {
+  display: block; width: 100%; margin-top: 18px;
+  padding: 17px; border: none; border-radius: 16px;
+  background: var(--ink); color: #fff;
+  font-family: inherit; font-size: 16px; font-weight: 700;
+  cursor: pointer; position: relative; z-index: 1;
+  box-shadow: 0 8px 24px rgba(106,0,32,0.3);
+  transition: transform 0.15s ease;
+  opacity: 0; pointer-events: none;
+}
+.cta.show { opacity: 1; pointer-events: auto; }
+.cta:active { transform: scale(0.97); }
+.cta-note { text-align: center; font-size: 11px; color: #b06a78; margin-top: 10px; opacity: 0; transition: opacity 0.4s; }
+.cta-note.show { opacity: 1; }
+
+/* シェアボタン（CTAより一段控えめなサブ動線） */
+.share-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; margin-top: 12px;
+  padding: 13px; border: 2px solid var(--pink); border-radius: 14px;
+  background: transparent; color: var(--pink);
+  font-family: inherit; font-size: 14px; font-weight: 700;
+  cursor: pointer; position: relative; z-index: 1;
+  transition: all 0.15s ease;
+  opacity: 0; pointer-events: none;
+}
+.share-btn.show { opacity: 1; pointer-events: auto; }
+.share-btn:active { transform: scale(0.97); background: #fff0f2; }
+</style>
+</head>
+<body>
+
+<!-- background tulips -->
+<svg class="bg-deco t1" width="70" height="90" viewBox="0 0 70 90"><line x1="35" y1="90" x2="35" y2="30" stroke="#80b840" stroke-width="3"/><ellipse cx="35" cy="22" rx="13" ry="17" fill="#F0566D"/><ellipse cx="20" cy="16" rx="9" ry="13" fill="#F0D956" transform="rotate(-20 20 16)"/><ellipse cx="50" cy="16" rx="9" ry="13" fill="#F0D956" transform="rotate(20 50 16)"/></svg>
+<svg class="bg-deco t2" width="60" height="80" viewBox="0 0 70 90"><line x1="35" y1="90" x2="35" y2="30" stroke="#80b840" stroke-width="3"/><ellipse cx="35" cy="22" rx="13" ry="17" fill="#F08B54"/><ellipse cx="20" cy="16" rx="9" ry="13" fill="#F0D956" transform="rotate(-20 20 16)"/><ellipse cx="50" cy="16" rx="9" ry="13" fill="#F0D956" transform="rotate(20 50 16)"/></svg>
+<svg class="bg-deco t3" width="55" height="72" viewBox="0 0 70 90"><line x1="35" y1="90" x2="35" y2="30" stroke="#80b840" stroke-width="3"/><ellipse cx="35" cy="22" rx="13" ry="17" fill="#F0566D"/><ellipse cx="35" cy="14" rx="9" ry="13" fill="#F0D956"/></svg>
+
+<div class="phone">
+  <div class="header">
+    <span class="kicker">🌷 30秒でわかる</span>
+    <h1>あなたは自炊で<br>年間<span class="em">いくら</span>浮く?</h1>
+    <p class="sub">3つ選ぶだけ。電卓いらずでサクッと診断</p>
+  </div>
+
+  <div class="card">
+
+    <!-- Q1 -->
+    <div class="q" data-q="0">
+      <div class="q-label"><span class="q-num">1</span>外食・コンビニ食は週に何回?</div>
+      <div class="opts" data-group="eatout">
+        <button class="opt" data-val="3">週3回<small>たまに</small></button>
+        <button class="opt" data-val="7">週7回<small>1日1回</small></button>
+        <button class="opt" data-val="14">週14回<small>ほぼ毎食</small></button>
+      </div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="q" data-q="1">
+      <div class="q-label"><span class="q-num">2</span>1食あたり、だいたいいくら?</div>
+      <div class="opts" data-group="cost">
+        <button class="opt" data-val="500">¥500<small>安め</small></button>
+        <button class="opt" data-val="800">¥800<small>ふつう</small></button>
+        <button class="opt" data-val="1200">¥1,200<small>しっかり</small></button>
+      </div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="q" data-q="2">
+      <div class="q-label"><span class="q-num">3</span>そのうち何割を自炊にできそう?</div>
+      <div class="opts" data-group="ratio">
+        <button class="opt" data-val="0.3">3割<small>ゆるく</small></button>
+        <button class="opt" data-val="0.6">6割<small>がんばる</small></button>
+        <button class="opt" data-val="0.9">9割<small>本気</small></button>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="result" id="result">
+      <div class="result-label">自炊にすると 1年で…</div>
+      <div class="result-amount"><span class="yen">+¥</span><span id="amount">0</span></div>
+      <div class="result-unit">浮く計算です 🎉</div>
+      <div class="result-detail" id="detail"></div>
+    </div>
+
+    <button class="cta" id="cta">この節約を記録してみる →</button>
+    <p class="cta-note" id="ctaNote">アプリなら毎週の節約額が称号カードに 🏆</p>
+    <button class="share-btn" id="shareBtn" aria-label="診断結果をシェアする">
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+        <polyline points="16 6 12 2 8 6"/>
+        <line x1="12" y1="2" x2="12" y2="15"/>
+      </svg>
+      この診断結果をシェアする
+    </button>
+
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 設定ブロック — ここだけ書き換えればOK
+// ============================================================
+const CONFIG = {
+  // 自炊1食の想定コスト（円）
+  HOME_COST: 250,
+
+  // CTAボタンの遷移先URL（OS別）
+  // ワンリンク（AppsFlyer / Firebase Dynamic Links 等）を使う場合は
+  // 3つのキーに同じURLをセットしてもOK
+  CTA_URLS: {
+    ios:     'https://apps.apple.com/jp/app/%E3%81%A4%E3%81%8F%E3%82%8D%E3%81%94/id6774097683',
+    android: 'https://apps.apple.com/jp/app/%E3%81%A4%E3%81%8F%E3%82%8D%E3%81%94/id6774097683',
+    pc:      'https://apps.apple.com/jp/app/%E3%81%A4%E3%81%8F%E3%82%8D%E3%81%94/id6774097683',
+  },
+
+  // Google Analytics 4 測定ID（例: 'G-XXXXXXXXXX'）
+  GA_MEASUREMENT_ID: 'G-XXXXXXXXXX',
+
+  // シェアテキストのテンプレート（yearly: 年間節約額の数値）
+  SHARE_TEXT: (yearly) =>
+    `私は自炊で年間+¥${yearly.toLocaleString()}浮く診断でした!🌷 #自炊節約診断 #つくろご`,
+
+  // シェアURL（ハッシュ・UTMを除いた正規URL）
+  get SHARE_URL() {
+    return window.location.origin + window.location.pathname;
+  },
+};
+
+// ============================================================
+// Google Analytics 4 初期化
+// ============================================================
+window.dataLayer = window.dataLayer || [];
+function gtag() { window.dataLayer.push(arguments); }
+gtag('js', new Date());
+gtag('config', CONFIG.GA_MEASUREMENT_ID);
+(function () {
+  const s = document.createElement('script');
+  s.src = `https://www.googletagmanager.com/gtag/js?id=${CONFIG.GA_MEASUREMENT_ID}`;
+  s.async = true;
+  document.head.appendChild(s);
+})();
+
+// ============================================================
+// ユーティリティ
+// ============================================================
+
+// URLのUTMパラメータを取得（存在するキーのみ返す）
+function getUtmParams() {
+  const p = new URLSearchParams(window.location.search);
+  const result = {};
+  ['utm_source', 'utm_medium', 'utm_campaign'].forEach((key) => {
+    const val = p.get(key);
+    if (val) result[key] = val;
+  });
+  return result;
+}
+
+// GA4イベント送信（UTMパラメータを自動付与）
+function fireEvent(name, params = {}) {
+  gtag('event', name, Object.assign({}, getUtmParams(), params));
+}
+
+// User-Agentに応じたCTA遷移先URLを返す
+function getCtaUrl() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/i.test(ua)) return CONFIG.CTA_URLS.ios;
+  if (/Android/i.test(ua))          return CONFIG.CTA_URLS.android;
+  return CONFIG.CTA_URLS.pc;
+}
+
+// ============================================================
+// シミュレーター本体
+// ============================================================
+
+// ページ表示イベント
+fireEvent('simulator_view');
+
+const answers = { eatout: null, cost: null, ratio: null };
+let currentYearly = 0;
+
+document.querySelectorAll('.opts').forEach((group) => {
+  const key = group.dataset.group;
+  group.querySelectorAll('.opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      group.querySelectorAll('.opt').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      answers[key] = parseFloat(btn.dataset.val);
+      tryCalc();
+    });
+  });
+});
+
+function tryCalc() {
+  if (answers.eatout === null || answers.cost === null || answers.ratio === null) return;
+
+  const mealsSwitched = answers.eatout * answers.ratio;
+  const savePerMeal   = answers.cost - CONFIG.HOME_COST;
+  const weekly        = mealsSwitched * savePerMeal;
+  const yearly        = Math.round(weekly * 52 / 100) * 100;
+
+  currentYearly = yearly;
+  animateNumber(yearly);
+
+  document.getElementById('detail').textContent =
+    `週 約¥${Math.round(weekly).toLocaleString()} ・ 月 約¥${Math.round(weekly * 4.3).toLocaleString()} の節約`;
+
+  document.getElementById('result').classList.add('show');
+  document.getElementById('cta').classList.add('show');
+  document.getElementById('ctaNote').classList.add('show');
+  document.getElementById('shareBtn').classList.add('show');
+
+  setTimeout(() => {
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 200);
+
+  fireEvent('simulator_complete', { yearly_amount: yearly });
+}
+
+function animateNumber(target) {
+  const el    = document.getElementById('amount');
+  const start = parseInt(el.textContent.replace(/,/g, ''), 10) || 0;
+  const duration = 700;
+  const t0 = performance.now();
+  function step(now) {
+    const p     = Math.min((now - t0) / duration, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const val   = Math.round((start + (target - start) * eased) / 100) * 100;
+    el.textContent = val.toLocaleString();
+    if (p < 1) requestAnimationFrame(step);
+    else el.textContent = target.toLocaleString();
+  }
+  requestAnimationFrame(step);
+}
+
+// CTAボタン: UA判定でiOS / Android / PCに振り分けて遷移
+document.getElementById('cta').addEventListener('click', () => {
+  fireEvent('cta_click');
+  window.location.href = getCtaUrl();
+});
+
+// シェアボタン: Web Share API優先、非対応はX(Twitter)へフォールバック
+document.getElementById('shareBtn').addEventListener('click', () => {
+  const text = CONFIG.SHARE_TEXT(currentYearly);
+  const url  = CONFIG.SHARE_URL;
+
+  if (navigator.share) {
+    fireEvent('result_share', { share_channel: 'web_share_api' });
+    navigator.share({ title: '自炊節約診断', text: `${text}\n${url}` }).catch(() => {});
+    return;
+  }
+
+  // X(Twitter)フォールバック
+  fireEvent('result_share', { share_channel: 'x_twitter' });
+  window.open(
+    `https://twitter.com/intent/tweet?text=${encodeURIComponent(`${text}\n${url}`)}`,
+    '_blank',
+    'noopener,noreferrer'
+  );
+});
+</script>
+</body>
+</html>
